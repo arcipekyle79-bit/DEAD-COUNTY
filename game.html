@@ -123,6 +123,8 @@ img.ic{image-rendering:pixelated}small img.ic,.pop img.ic{width:24px;height:12px
 #menu h1{color:#ffd58a;text-shadow:0 2px 0 #3a1620,0 0 12px #000a;font-size:clamp(30px,9vw,38px)}
 #menu label,#note{text-shadow:0 1px 3px #000}#note{margin:0}
 #homebg{z-index:-1;pointer-events:none}
+#menu #splash{margin:-8px 0 0;max-width:min(300px,70vw);color:#fff27a;font:italic 700 14px system-ui;text-shadow:1px 2px 0 #3a1620,0 0 8px #000a;transform:rotate(-3deg);animation:splash 1.2s ease-in-out infinite alternate}
+@keyframes splash{to{transform:rotate(-3deg) scale(1.07)}}
 @media(orientation:portrait){#menu{justify-content:safe flex-end;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 28px)}}
 #tabs{display:flex;gap:6px;justify-content:center}#tabs .m{width:auto;padding:0 18px}#tabs .m[aria-pressed=true]{background:#b8792f}
 @keyframes dead{from{opacity:0;visibility:hidden}to{opacity:1;visibility:visible}}
@@ -138,6 +140,7 @@ img.ic{image-rendering:pixelated}small img.ic,.pop img.ic{width:24px;height:12px
 <div id="mates"></div>
 <div id="load" role="status"><h1>Dead County</h1><div><i></i></div><p>Building the county…</p><small id="tip"></small></div>
 <div id="menu"><canvas id="homebg" aria-hidden="true"></canvas><h1>Dead County</h1>
+<p id="splash" aria-live="polite"></p>
 <label>Map seed (blank for random)<input class="m" id="seed" type="number" style="user-select:text;-webkit-user-select:text"></label>
 <button class="m" id="solo">Play solo</button>
 <button class="m" id="cont" hidden>Continue</button>
@@ -1515,6 +1518,7 @@ function stone(dt){
  $('menu').append(b)}
 // ---- What's new: add the newest release at the top of this list ----
 const NEWS=[
+ ['40.1.1',['Random splash text under the game name, with seasonal ones.','New splashes arrive online without an update.']],
  ['40.1',['The game now fills the whole screen, including beside the camera (needs the new app install).','New "What’s new?" tile on the main menu.','Version number shown in the bottom right.']],
  ['39',['Buildings that hide you turn see-through.','Animations for sitting, climbing through windows and drawing the bow.','Bolts fly visibly, and the bow has a shorter range.','Updates can now be downloaded from inside the game.']]
 ];
@@ -3293,11 +3297,37 @@ requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{
 window.DC_OK=1;
 </script>
 <script>
+// ---- splash text ----
+(()=>{
+ const URL_='https://arcipekyle79-bit.github.io/dead-county/splashes.json',KEY='dc_splashes';
+ const MISSING=['Missing splash!','404: splash not found','The zombies ate the splash','Splash.exe has wandered off'];
+ const el=document.getElementById('splash'),menu=document.getElementById('menu');
+ let data=null,last='';
+ // keeps only short strings, so a bad file cannot break the menu
+ const list=a=>Array.isArray(a)?a.filter(s=>typeof s=='string'&&s.trim()&&s.length<=80):[];
+ const clean=d=>{if(!d)return null;const o={normal:list(d.normal),seasonal:(Array.isArray(d.seasonal)?d.seasonal:[]).filter(s=>s&&typeof s.from=='string'&&typeof s.to=='string').map(s=>({from:s.from,to:s.to,list:list(s.list)}))};return o.normal.length?o:null};
+ const inSeason=()=>{const n=new Date(),md=String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0');
+  return(data?data.seasonal:[]).filter(s=>s.from<=s.to?md>=s.from&&md<=s.to:md>=s.from||md<=s.to).flatMap(s=>s.list)};
+ function show(){
+  const season=inSeason();let pool=!data?MISSING:season.length&&Math.random()<.7?season:data.normal;
+  if(pool.length>1)pool=pool.filter(s=>s!==last);
+  el.textContent=last=pool[Math.random()*pool.length|0];
+ }
+ try{data=clean(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
+ async function load(){
+  try{const r=await fetch(URL_+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const d=clean(await r.json());if(!d)return;
+   const first=!data;data=d;try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}if(first)show()}catch(e){}
+ }
+ new MutationObserver(()=>{if(!menu.hidden)show()}).observe(menu,{attributes:true,attributeFilter:['hidden']});
+ addEventListener('online',load);show();load();
+})();
+</script>
+<script>
 // ---- in-game updater ----
 (()=>{
- const BUILD=40.1,BASE='https://arcipekyle79-bit.github.io/dead-county/';
+ const BUILD=40.11,BASE='https://arcipekyle79-bit.github.io/dead-county/';
  if(window.DC_OK)try{localStorage.removeItem('dc_try')}catch(e){}
- const tag=document.createElement('div');tag.textContent='Version '+BUILD;tag.style.cssText='position:fixed;right:calc(env(safe-area-inset-right,0px) + 16px);bottom:8px;margin:0;font:600 13px system-ui;text-shadow:0 1px 3px #000';document.getElementById('menu').append(tag);
+ const tag=document.createElement('div');tag.textContent='Version 40.1.1';tag.style.cssText='position:fixed;right:calc(env(safe-area-inset-right,0px) + 16px);bottom:8px;margin:0;font:600 13px system-ui;text-shadow:0 1px 3px #000';document.getElementById('menu').append(tag);
  let busy=false,later=0;
  const get=async f=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),60000);try{const r=await fetch(BASE+f+'?t='+Date.now(),{cache:'no-store',signal:c.signal});if(!r.ok)throw Error(r.status);return await r.text()}finally{clearTimeout(t)}};
  const inMenu=()=>!playing&&!loading&&!document.getElementById('menu').hidden;

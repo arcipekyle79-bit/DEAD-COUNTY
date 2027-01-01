@@ -1,0 +1,91 @@
+{
+ "normal": [
+  "Now with 100% more zombies!",
+  "Don't open that door!",
+  "Sebenleben: open 24/7, mostly for zombies",
+  "Have you checked the fridge?",
+  "Braaains... and canned goods",
+  "Your backpack is not big enough",
+  "Punching trees since day one",
+  "The mall has two floors of trouble",
+  "Airdrop incoming!",
+  "Walls: too tall to climb",
+  "Aim first, panic later",
+  "Also try staying alive!",
+  "Rocks in, iron out (60% of the time)",
+  "Made in one HTML file!",
+  "Hello, survivor!",
+  "Is that a runner? Shhh!",
+  "Bring a friend, trip him if needed",
+  "Low ammo, high hopes"
+ ],
+ "seasonal": [
+  {
+   "from": "12-31",
+   "to": "01-07",
+   "list": [
+    "Happy New Year, survivor!",
+    "New year, same zombies",
+    "Fireworks attract runners!",
+    "Resolution: don't get bitten"
+   ]
+  },
+  {
+   "from": "02-10",
+   "to": "02-15",
+   "list": [
+    "Be my Valen-brain",
+    "Love is in the air. So is rot."
+   ]
+  },
+  {
+   "from": "04-01",
+   "to": "04-01",
+   "list": [
+    "The zombies are friendly today. Trust us.",
+    "Free iron! (not really)"
+   ]
+  },
+  {
+   "from": "03-01",
+   "to": "05-31",
+   "list": [
+    "Summer heat: even zombies are sweating",
+    "Halo-halo run, anyone?"
+   ]
+  },
+  {
+   "from": "06-01",
+   "to": "08-31",
+   "list": [
+    "Rainy season: bring a jacket",
+    "Baha ang daan, may zombie pa!"
+   ]
+  },
+  {
+   "from": "09-01",
+   "to": "11-30",
+   "list": [
+    "Ber months na! Cue the carols",
+    "Jose Mari Chan has risen"
+   ]
+  },
+  {
+   "from": "10-20",
+   "to": "11-02",
+   "list": [
+    "Spooky season!",
+    "Trick or eat"
+   ]
+  },
+  {
+   "from": "12-01",
+   "to": "12-30",
+   "list": [
+    "Maligayang Pasko!",
+    "All I want for Christmas is ammo",
+    "Simbang gabi? Watch your back"
+   ]
+  }
+ ]
+}
