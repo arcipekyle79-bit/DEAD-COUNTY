@@ -976,7 +976,7 @@ function bash(z,dt){
  if(!z.alert)return;
  for(const[a,b]of[[.6,0],[-.6,0],[0,.6],[0,-.6]]){const x=z.x+a|0,y=z.y+b|0,t=map[y]?.[x];
   if(t==24||t==27){const k=y*N+x;hits[k]=(hits[k]||0)+dt;if(Math.random()<dt*2)beep(t==24?420:140,.05);
-   if(hits[k]>(t==24?60:20)){map[y][x]=0;delete hits[k];ver++;baseMap=null;beep(100,.3);say(t==24?'An iron wall was broken down!':'A wood wall was broken down!')}return}
+   if(hits[k]>(t==24?60:20)){map[y][x]=0;delete hits[k];ver++;paintTile(x,y);beep(100,.3);say(t==24?'An iron wall was broken down!':'A wood wall was broken down!')}return}
   if(t!=6&&t!=8)continue;const k=y*N+x,bar=bars[k];
   if(bar){bar.hp-=dt*(isNight()?1.5:.7);if(bar.hp<=0){map[y][x]=bar.was;delete bars[k];ver++;beep(100,.3);say('A barricade broke!')}return}
   if(t==8&&Z.filter(o=>o.alert&&Math.hypot(o.x-x-.5,o.y-y-.5)<1.6).length<3)return;hits[k]=(hits[k]||0)+dt;
@@ -1235,7 +1235,7 @@ let trail=null,tapDraw=false,fzk=null,nameTag,PNAME='';try{PNAME=localStorage.ge
 function mine([x,y]){const k=y*N+x,t=map[y][x],axe=P.melee=='axe',need=t==21?6:t==24?8:t==27?(axe?3:5):3;chops[k]=(chops[k]||0)+1;P.face=Math.atan2(x+.5-P.x,y+.5-P.y);beep(320,.08);netNoise(P.x,P.y,8);
  if(chops[k]<need)return pop(`Mine ${chops[k]}/${need}`);delete chops[k];once('mine'+t,1,'first time mined');
  if(t<22)addMat('rock',t==21?5:2);else{const id=Object.keys(BUILD).find(i=>BUILD[i][1]==t);if(!give(id))return say('Bag full');delete smelt[k]}
- map[y][x]=0;ver++;baseMap=null}
+ map[y][x]=0;ver++;paintTile(x,y)}
 function fz(a){const k=fzk,f=smelt[k]||={r:0,f:0,o:0,t:0};
  if(FUEL[a]&&P.mats[a]>0){P.mats[a]--;f.f+=FUEL[a]}
  if(a=='in'&&P.mats.rock>0){P.mats.rock--;f.r++}
@@ -1260,7 +1260,7 @@ function farmUse(id){
  const t=[[fx|0,fy|0],[P.x|0,P.y|0]].find(([x,y])=>ok(x,y));
  if(!t)return say(id=='hoe'?'You can only till soil':'Seeds need empty farmland');
  const[x,y]=t,k=y*N+x;
- if(id=='hoe'){farm[k]={};veg[y][x]='';baseMap=null;say('Soil tilled')}
+ if(id=='hoe'){farm[k]={};veg[y][x]='';say('Soil tilled')}
  else{once('plant'+id,1,'first planting');farm[k]={c:id,at:stamp()+24+Math.random()*24};remove(P.hand);say(CROPS[id][0]+' planted')}
  ver++;beep(240,.1);
 }
@@ -1599,8 +1599,8 @@ function stone(dt){
  if(B&&!P.car&&P.hp>0&&(aim||tapDraw)){if(aim&&B[1]==29){const[a,b]=aimDir();P.face=Math.atan2(a,b)}trail||=new Set();const k=(P.y|0)*N+(P.x|0);if(!trail.has(k)){trail.add(k);ver++}}
  else if(trail){if(B&&P.hp>0){const here=(P.y|0)*N+(P.x|0);let l=[...trail].filter(k=>k!=here);
    if(!l.length||B[1]==28||B[1]==29)l=[((P.y+Math.cos(P.face)*1.2)|0)*N+((P.x+Math.sin(P.face)*1.2)|0)];
-   for(const k of l){const x=k%N,y=k/N|0;if(inHand()!=id)break;if(map[y]?.[x]!==0||hid[y][x]||occupied(x,y))continue;map[y][x]=B[1];remove(P.hand)}}
-  trail=null;tapDraw=false;ver++;baseMap=null}
+   for(const k of l){const x=k%N,y=k/N|0;if(inHand()!=id)break;if(map[y]?.[x]!==0||hid[y][x]||occupied(x,y))continue;map[y][x]=B[1];paintTile(x,y);remove(P.hand)}}
+  trail=null;tapDraw=false;ver++}
  if(!nameTag){nameTag=document.createElement('div');nameTag.className='mtag';document.body.append(nameTag)}
  nameTag.textContent=PNAME;nameTag.hidden=!PNAME||P.hp<=0;const v=new THREE.Vector3(P.x,2,P.y).project(cam);nameTag.style.left=(v.x+1)*50+'%';nameTag.style.top=(1-v.y)*50+'%'}
 {const b=document.createElement('button');b.className='m';b.setAttribute('aria-label','Profile: change your name');b.style.cssText='position:fixed;right:calc(env(safe-area-inset-right,0px) + 16px);bottom:32px;width:56px;height:56px;padding:8px;margin:0;z-index:3';
@@ -1609,6 +1609,7 @@ function stone(dt){
  $('menu').append(b)}
 // ---- What's new: add the newest release at the top of this list ----
 const NEWS=[
+ ['4.4.3',['Fixed the freeze after chopping a tree or mining stone and rubble.','Chopping, mining and building no longer reset your explored map.']],
  ['4.4.2',['“What’s new?” now shows the latest updates.']],
  ['4.4.1',['EXP comes from first-time actions, not quests.','You need 1 EXP to upgrade. Stats go up to level 100.','Heal your pet with a bandage.','Sleeping skips 5 hours.','New stamina, resting and campfire healing.','Items stack to 64. Drag one item onto another to swap them.','Camping bags and water bottles no longer stack.','The minimap shows only your position.','Axe head flipped.']],
  ['40.3.1',['New Clothing tiles (35) beside your character in Stats. Looted clothes, helmets and vests go there.','Your character shows everything you wear.','Wounds show as bleeding cuts.','Fixed duplicated tools after recovering your body.']],
@@ -1886,7 +1887,7 @@ function chop([x,y]){
  const k=y*N+x,big=veg[y][x]=='oak';chops[k]=(chops[k]||0)+1;P.face=Math.atan2(x+.5-P.x,y+.5-P.y);beep(170,.1);
  netNoise(P.x,P.y,8);for(const z of Z)if(Math.hypot(z.x-x,z.y-y)<8){z.tx=P.x;z.ty=P.y;z.alert=1}
  const need=big?5:3;if(chops[k]<need)return pop(`Chop ${chops[k]}/${need}`);
- mark_('chop');once('chop',1,'first tree');map[y][x]=0;veg[y][x]='';delete chops[k];ver++;baseMap=null;
+ mark_('chop');once('chop',1,'first tree');map[y][x]=0;veg[y][x]='';delete chops[k];ver++;paintTile(x,y);
  const n=big?4:2;P.mats.logs=(P.mats.logs||0)+n;pop(`+${n} Logs`);say('Timber!');
 }
 const occupied=(x,y)=>[P,...Z].some(o=>Math.abs(o.x-x-.5)<.7&&Math.abs(o.y-y-.5)<.7);
@@ -1943,7 +1944,7 @@ const stamp=()=>P.day*24+time;
 function sweep(){Z=Z.filter(z=>z.hp>0);if(!Z.length)say('You cleared the county!')}
 let swingDur=.45,shotOff=0,aim=null,gunWait=0,swing=0,flash=0,shotLen=0;
 function chopSpikes([x,y]){const k=y*N+x;chops[k]=(chops[k]||0)+1;beep(200,.1);netNoise(P.x,P.y,8);
- if(chops[k]<3)return pop(`Break ${chops[k]}/3`);delete chops[k];map[y][x]=0;ver++;baseMap=null;addMat('stick',3)}
+ if(chops[k]<3)return pop(`Break ${chops[k]}/3`);delete chops[k];map[y][x]=0;ver++;paintTile(x,y);addMat('stick',3)}
 const touchSpike=o=>{for(let y=(o.y|0)-1;y<=(o.y|0)+1;y++)for(let x=(o.x|0)-1;x<=(o.x|0)+1;x++)if(map[y]?.[x]==29&&Math.hypot(Math.max(x-o.x,0,o.x-x-1),Math.max(y-o.y,0,o.y-y-1))<.34)return true;return false};
 function spikeStep(dt){let hit=0;for(const z of Z){if(z.hp<=0||(z.spk=(z.spk||0)-dt)>0||!touchSpike(z))continue;
   z.spk=.8;const{tx,ty,alert}=z;hurt(z,12);Object.assign(z,{tx,ty,alert});hit=1}
@@ -2888,6 +2889,7 @@ function gear(){
  const st=!!ladderNear();if(st&&!wasStair)say('Stairs: tap Open to climb');wasStair=st;
 }
 const tLamp=()=>{lit=!lit;$('lamp').classList.toggle('on',lit);$('lamp').textContent=lit?'Light on':'Light off';beep(600,.04)};
+function paintTile(x,y){if(baseMap!==map)return;const t=map[y][x],g=base.getContext('2d');g.fillStyle=hid[y][x]?(isW(t)?'#e8e2d0':'#8a6a52'):t==5?'#6c6d72':gnd[y][x]=='water'?'#4f6877':t==4?'#2f4a2c':'#56612f';g.fillRect(x,y,1,1)}
 function miniMap(){
  if(baseMap!==map){seen.fill(0);seenAt='';fx.fillStyle='#000';fx.fillRect(0,0,N,N)}
  explore();
@@ -3468,9 +3470,9 @@ window.DC_OK=1;
 <script>
 // ---- in-game updater ----
 (()=>{
- const BUILD=40.42,BASE='https://arcipekyle79-bit.github.io/dead-county/';
+ const BUILD=40.43,BASE='https://arcipekyle79-bit.github.io/dead-county/';
  if(window.DC_OK)try{localStorage.removeItem('dc_try')}catch(e){}
- const tag=document.createElement('div');tag.textContent='Version 4.4.2';tag.style.cssText='position:fixed;right:calc(env(safe-area-inset-right,0px) + 16px);bottom:8px;margin:0;font:600 13px system-ui;text-shadow:0 1px 3px #000';document.getElementById('menu').append(tag);
+ const tag=document.createElement('div');tag.textContent='Version 4.4.3';tag.style.cssText='position:fixed;right:calc(env(safe-area-inset-right,0px) + 16px);bottom:8px;margin:0;font:600 13px system-ui;text-shadow:0 1px 3px #000';document.getElementById('menu').append(tag);
  let busy=false,later=0;
  const get=async f=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),60000);try{const r=await fetch(BASE+f+'?t='+Date.now(),{cache:'no-store',signal:c.signal});if(!r.ok)throw Error(r.status);return await r.text()}finally{clearTimeout(t)}};
  const inMenu=()=>!playing&&!loading&&!document.getElementById('menu').hidden;
