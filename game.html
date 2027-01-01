@@ -139,7 +139,8 @@ img.ic{image-rendering:pixelated}small img.ic,.pop img.ic{width:24px;height:12px
 <div id="zbar" hidden style="position:fixed;z-index:3;top:calc(var(--t) + 46px);right:calc(var(--r) + 8px);width:200px;padding:4px 8px;border-radius:8px;background:#000a;color:#fff;font:600 12px system-ui"><input id="zr" type="range" min="1" max="5" step="1" value="1" aria-label="Zoom level" style="width:100%"><div style="display:flex;justify-content:space-between"><span>x1</span><span>x2</span><span>x3</span><span>x4</span><span>x5</span></div></div>
 <style>#load{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;background:#141a17;color:#f2ead8;font:600 15px system-ui;text-align:center}#load[hidden]{display:none}#load h1{margin:0}#load div{width:220px;height:10px;border:1px solid #f2ead877;border-radius:6px;overflow:hidden}#load i{display:block;width:40%;height:100%;background:#e8a33a;animation:ld 1.1s ease-in-out infinite alternate;will-change:transform}@keyframes ld{to{transform:translateX(150%)}}#menu{overflow-y:auto}@media(orientation:landscape){#diffbox:not([hidden]){position:fixed;right:20px;top:50%;transform:translateY(-50%);width:min(320px,48vw);padding:10px;border-radius:12px;background:#141a17dd;color:#f2ead8}}#diffs{display:flex;gap:8px;justify-content:center}#diffs .m{width:auto;min-width:0;padding:8px 14px;margin:0}#diffbox p{margin:4px auto}#diffs button[aria-pressed=true]{outline:3px solid #e8a33a;background:#e8a33a;color:#141a17}#coop[hidden]{display:none!important}#mates{position:fixed;left:42%;top:6px;transform:translateX(-50%);z-index:3;font:600 12px system-ui;color:#f2ead8;text-shadow:0 1px 3px #000;white-space:pre;text-align:center;pointer-events:none}.mtag{position:fixed;transform:translate(-50%,-100%);z-index:2;font:700 12px system-ui;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none}.mtag[hidden]{display:none}</style>
 <div id="mates"></div>
-<div id="load" role="status"><h1>Dead County</h1><div><i></i></div><p>Building the county…</p><small id="tip"></small></div>
+<div id="load" role="status"><canvas id="ltitle" aria-label="Loading"></canvas><div><i></i></div><p>Building the county…</p><canvas id="tipc" aria-hidden="true"></canvas><small id="tip" hidden></small></div>
+<style>#load{background:#000;color:#fff}#load canvas{position:static;width:auto;height:auto;touch-action:none;image-rendering:pixelated;max-width:90vw}#load div{width:min(440px,82vw);height:28px;border:3px solid #fff;border-radius:0;padding:3px;box-sizing:border-box;overflow:hidden}#load i{height:100%;width:0;animation:none;transform:none;transition:width .25s steps(5);background:repeating-linear-gradient(90deg,#fff 0 8px,#000 8px 11px)}#load p{font:700 12px monospace;margin:0;opacity:.7}</style>
 <div id="menu"><canvas id="homebg" aria-hidden="true"></canvas><h1>Dead County</h1>
 <p id="splash" aria-live="polite"></p>
 <label>Map seed (blank for random)<input class="m" id="seed" type="number" style="user-select:text;-webkit-user-select:text"></label>
@@ -1641,6 +1642,7 @@ function stone(dt){
  $('menu').append(b)}
 // ---- What's new: add the newest release at the top of this list ----
 const NEWS=[
+ ['4.4.7',['New pixel loading screens with a progress bar and tips.','Car chase scene behind the Solo and Multiplayer menus.','Close What’s new with the X at the top.','A failed load now returns you to the menu instead of freezing.']],
  ['4.4.6',['Up to 6 players can ride one car. Whoever inserts the key drives; passengers can refuel but not siphon.','Food is found far more often inside houses (75%).','You see other players’ clothes, armor, weapons, actions and aim.','Sniper, marksman rifle, bow and crossbow: aim with the stick, release to fire.','Faraway players show as colored arrows on the map.']],
  ['4.4.5',['Logs stack to 16; sticks, stone, iron ore and iron stack to 64. Each stack uses a slot.','Crafting and backpack have tabs: Meds, Food, Gear, Material, Weapon.','Choose how many to drop with a slider.','The Nightfang knife is now loot: 20% chance when you first search a container.','Fixed: starter tools could be stored in a chest.','Fixed: harvesting could overfill the backpack.']],
  ['4.4.4',['Chopped trees leave a stump and regrow in 5 days.','Mined rocks and rubble leave crumbs and regrow in 4 days.','15% chance of an apple from a tree. New apple pie: 1 flour and 1 apple.','Mining gives stone and iron ore. Smelt ore into iron for iron walls and fences.','Killed zombies return elsewhere after the body is gone.','5% more rocks and rubble.']],
@@ -1656,7 +1658,7 @@ const NEWS=[
 {const b=document.createElement('button');b.className='m';b.textContent='What’s new?';b.style.cssText='position:fixed;right:calc(env(safe-area-inset-right,0px) + 82px);bottom:32px;width:auto;height:56px;padding:0 16px;margin:0;z-index:3';
  b.onclick=()=>{const d=document.createElement('dialog');d.style.cssText='width:min(440px,86vw);max-height:80vh;overflow:auto;background:#2a1c22;color:#f2ead8;border:2px solid #ffd08a99;border-radius:14px;padding:16px;text-align:left;touch-action:pan-y';
   for(const[v,list]of NEWS){const h=document.createElement('h3'),u=document.createElement('ul');h.textContent='Version '+v;h.style.cssText='margin:6px 0;color:#ffd58a';u.style.cssText='margin:0 0 10px;padding-left:20px;line-height:1.5';for(const t of list){const i=document.createElement('li');i.textContent=t;u.append(i)}d.append(h,u)}
-  const c=document.createElement('button');c.className='m';c.textContent='Close';c.onclick=()=>d.close();d.append(c);d.onclose=()=>d.remove();document.body.append(d);d.showModal();d.scrollTop=0};
+  const c=document.createElement('button');c.textContent='✕';c.setAttribute('aria-label','Close');c.style.cssText='position:sticky;top:0;float:right;width:44px;height:44px;border-radius:10px;border:2px solid #ffd08a99;background:#2a1c22;color:#f2ead8;font:700 20px system-ui;z-index:1';c.onclick=()=>d.close();d.prepend(c);d.onclose=()=>d.remove();document.body.append(d);d.showModal();d.scrollTop=0};
  $('menu').append(b)}
 const BASE_SLOTS=20,cap=()=>P.pack?DEF[P.pack][3]:BASE_SLOTS;
 const rand=a=>a[Math.random()*a.length|0];
@@ -3112,8 +3114,17 @@ function show(id){
 }
 let from='menu';
 const settings=f=>{from=f;$('home').hidden=f=='menu';show('set')};
-const TIPS=['Close doors behind you.','Zombies notice your flashlight.','Sneak to make less noise.','Search kitchen drawers for water.','A lighter or matches will light your campfire.'];
+const TIPS=['Close doors behind you.','Zombies notice your flashlight.','Sneak to make less noise.','Search kitchen drawers for water.','A lighter or matches will light your campfire.','Press Sleep to save your game.','Bandages can heal your pet too.','Fun fact: six players fit in one car.','Chopped trees regrow in 5 days.','Military zones hide the best loot.'];
 let loading=false;
+// blocky text: drawn small, hard-edged, then scaled up
+function pixels(c,text,scale){const q=c.getContext('2d'),f='bold 11px monospace';q.font=f;const words=text.split(' '),lines=[''];for(const w of words){const n=(lines[lines.length-1]+' '+w).trim();if(q.measureText(n).width>170&&lines[lines.length-1])lines.push(w);else lines[lines.length-1]=n}
+ c.width=Math.ceil(Math.max(...lines.map(l=>q.measureText(l).width)))+4;c.height=lines.length*13+2;q.font=f;q.fillStyle='#fff';q.textAlign='center';q.textBaseline='top';lines.forEach((l,i)=>q.fillText(l,c.width/2|0,i*13+1));
+ const d=q.getImageData(0,0,c.width,c.height);for(let i=3;i<d.data.length;i+=4)d.data[i]=d.data[i]>100?255:0;q.putImageData(d,0,0);c.style.width=c.width*scale+'px'}
+let barT,doneT;
+const fill=p=>$('load').querySelector('i').style.width=p+'%';
+function showLoad(){clearTimeout(doneT);clearInterval(barT);let p=10;$('load').hidden=false;$('load').querySelector('p').textContent='Loading…';fill(p);pixels($('ltitle'),'LOADING',5);pixels($('tipc'),$('tip').textContent,2);barT=setInterval(()=>fill(p+=(90-p)*.3),120)}
+function loaded(then){clearInterval(barT);fill(100);doneT=setTimeout(()=>{$('load').hidden=true;then?.()},450)}
+function loadFailed(e){console.error(e);clearInterval(barT);$('load').hidden=true;loading=false;playing=false;show('menu');soloMenu(false);$('note').textContent='Could not load: '+e.message}
 function soloMenu(on){
  $('solo').hidden=$('coopb').hidden=$('opts').hidden=$('tutb').hidden=on;
  $('cont').hidden=$('newg').hidden=$('soloback').hidden=!on;
@@ -3124,14 +3135,14 @@ function soloMenu(on){
  $('note').textContent=!on?'':d?'A new game replaces your save the next time you press Sleep.':'No saved game yet. Press Sleep in game to save.';
 }
 function play(d){
- if(loading)return;loading=true;$('tip').textContent='Tip: '+TIPS[Math.random()*TIPS.length|0];$('tip').textContent=DIFF[d?d.diff??1:+opt.diff].name+' mode. '+$('tip').textContent;$('load').hidden=false;
+ if(loading)return;loading=true;$('tip').textContent='Tip: '+TIPS[Math.random()*TIPS.length|0];showLoad();
  // two frames so the loading screen is painted before the map build blocks the page
  requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{
   try{diff=d?d.diff??1:+opt.diff;diffLevel=0;resetAnim();start(d?.seed);sneak=run=lit=false;for(const id of['sneak','run','lamp'])$(id).classList.remove('on');$('lamp').textContent='Light off';
    if(d){applySave(d);diffLevel=level()}else{freshSpawn();show('');draw()}
-   soloMenu(false);$('load').hidden=true}
-  catch(e){$('load').querySelector('p').textContent='Could not load: '+e.message;console.error(e)}
-  loading=false},30)));
+   soloMenu(false);loaded(()=>loading=false)}
+  catch(e){loadFailed(e)}
+ },600)));
 }
 $('solo').onclick=()=>soloMenu(true);
 $('soloback').onclick=()=>soloMenu(false);
@@ -3181,8 +3192,24 @@ for(const id of['vsync','fps','snd','gfx','day']){$(id).value=opt[id];$(id).onch
 const hb=$('homebg'),hq=hb.getContext('2d');
 const LEAVES=(()=>{const q=rng(11),out=[];for(const[cx,cy,rx,ry,n]of[[0,-92,34,20,70],[-30,-74,24,15,45],[31,-70,25,16,45],[-4,-112,22,13,35],[12,-78,28,15,45]])
  for(let i=0;i<n;i++){const a=q()*6.283,d=Math.sqrt(q());out.push({x:cx+Math.cos(a)*d*rx,y:cy+Math.sin(a)*d*ry,r:3+q()*4,p:q()*6.283})}return out.sort((a,b)=>b.y-a.y)})();
+// 6 second loop: a car flees the farm land for the city with zombies behind
+function drawChase(q,W,H,t){
+ const k=(t%6000)/6000,s=k*W*4,R=(c,x,y,w,h)=>{q.fillStyle=c;q.fillRect(x|0,y|0,w|0,h|0)},road=H-34;
+ const g=q.createLinearGradient(0,0,0,road);g.addColorStop(0,'#1d1a33');g.addColorStop(1,k<.5?'#e2763b':'#7f354a');R(g,0,0,W,road);
+ for(let i=Math.floor(s/2/34);i*34-s/2<W;i++){const x=i*34-s/2,city=i*34>W*.9,h=(i*37&31);
+  if(city){R('#171420',x,road-50-h*2,28,50+h*2);for(let y=road-44-h*2;y<road-6;y+=9)for(let j=4;j<24;j+=8)if((i+y+j)%3)R('#ffd97a',x+j,y,3,4)}
+  else if(i%4==0){R('#5a2430',x,road-26,28,26);R('#2a1218',x-2,road-32,32,7);R('#2a1218',x+10,road-14,8,14)}}
+ R('#6b4a1c',0,road-8,W,8);for(let x=-(s%7);x<W;x+=7)R('#d8953a',x,road-14+(x&3),2,9);
+ R('#26242a',0,road,W,H-road);for(let x=-(s%28);x<W;x+=28)R('#e8d9a0',x,road+17,14,2);
+ const cx=W*.64+Math.sin(k*6.283*2)*8,cy=road+4+((t/90|0)&1);
+ R('#b8352c',cx,cy+6,46,12);R('#b8352c',cx+9,cy-3,24,10);R('#9fd3e0',cx+12,cy-1,8,7);R('#9fd3e0',cx+23,cy-1,8,7);R('#fff3c4',cx+44,cy+9,3,4);
+ for(const w of[9,36]){R('#0d0c10',cx+w-5,cy+15,11,9);R('#888',cx+w-1,cy+18,3,3)}
+ for(let i=0;i<7;i++){const x=cx-22-i*15+Math.sin(k*6.283*3+i)*5,y=road+(i%3)*5,step=((t/150|0)+i)&1;
+  R('#6f9a55',x+2,y-6,6,6);R('#4a3b55',x,y,8,11);R('#6f9a55',x+7,y+2,8,2);R('#25202c',x+(step?-2:1),y+11,3,8);R('#25202c',x+(step?7:4),y+11,3,8)}
+ const f=Math.max(0,1-Math.min(k,1-k)*20);if(f)R('rgba(0,0,0,'+f+')',0,0,W,H)}
 function drawHome(t){
  const tall=innerHeight>innerWidth,W=tall?180:Math.round(200*innerWidth/innerHeight),HH=tall?Math.round(W*innerHeight/innerWidth):200;if(hb.width!=W||hb.height!=HH){hb.width=W;hb.height=HH}
+ if($('solo').hidden||$('coopb').hidden)return drawChase(hq,W,HH,t);
  const q=hq,a=(t%6000)/6000*6.283,hz=tall?Math.round(HH*.52):128,R=(c,x,y,w,h)=>{q.fillStyle=c;q.fillRect(x|0,y|0,w,h)};
  const wind=(x,y)=>Math.sin(a-x*.035)+.45*Math.sin(a*2-x*.09+y*.05);
  const disc=(c,x,y,r)=>{q.fillStyle=c;for(let j=-r|0;j<=r;j++){const w=Math.sqrt(r*r-j*j)|0;q.fillRect((x|0)-w,(y|0)+j,w*2+1,1)}};
@@ -3313,7 +3340,7 @@ $('cgo').onclick=()=>{
 };
 function begin(s,level_,save){
  diff=level_;diffLevel=0;
- net.started=true;$('tip').textContent=DIFF[level_].name+' mode. Starting co-op…';$('load').hidden=false;
+ net.started=true;$('tip').textContent=DIFF[level_].name+' mode. '+rand(TIPS);showLoad();
  const mine=net;
  requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{
   if(net!==mine){$('load').hidden=true;return}
@@ -3323,9 +3350,9 @@ function begin(s,level_,save){
    Z.forEach((z,i)=>z.id=i);
    // stand beside each other, not inside each other
    const[dx,dy]=[[0,0],[.8,0],[0,.8],[-.8,0],[0,-.8],[.8,.8]][net.slot];if(!save?.P&&free(P.x+dx,P.y+dy)){P.x+=dx;P.y+=dy}
-   net.air={};coopUI('off');show('');draw();$('load').hidden=true;
-  }catch(e){$('load').querySelector('p').textContent='Could not load: '+e.message;console.error(e)}
- },30)));
+   net.air={};coopUI('off');show('');draw();loaded();
+  }catch(e){loadFailed(e)}
+ },600)));
 }
 // world changes: compare the cells near a survivor with the last state everyone agreed on
 const TABLES=['items','drops','furn','back','chests','done','dropped','bars','chops','smelt','farm'];
@@ -3514,7 +3541,7 @@ function drawMates(inside){
  }
  const t=lines.join('\n');if($('mates').textContent!=t)$('mates').textContent=t;
 }
-$('load').querySelector('p').textContent='Loading…';
+$('tip').textContent=rand(TIPS);showLoad();
 // first launch: ask for a name once the loading screen is gone
 function askName(){
 try{if(localStorage.getItem('pname')===null){const d=document.createElement('dialog');
@@ -3526,7 +3553,7 @@ try{if(localStorage.getItem('pname')===null){const d=document.createElement('dia
 const opened=performance.now();
 requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{
  start();requestAnimationFrame(loop);
- setTimeout(()=>{$('load').hidden=true;$('load').querySelector('p').textContent='Building the county…';askName()},Math.max(0,1200-(performance.now()-opened)));
+ setTimeout(()=>loaded(askName),Math.max(0,1200-(performance.now()-opened)));
 },30)));
 window.DC_OK=1;
 </script>
@@ -3559,9 +3586,9 @@ window.DC_OK=1;
 <script>
 // ---- in-game updater ----
 (()=>{
- const BUILD=40.46,BASE='https://arcipekyle79-bit.github.io/dead-county/';
+ const BUILD=40.47,BASE='https://arcipekyle79-bit.github.io/dead-county/';
  if(window.DC_OK)try{localStorage.removeItem('dc_try')}catch(e){}
- const tag=document.createElement('div');tag.textContent='Version 4.4.6';tag.style.cssText='position:fixed;right:calc(env(safe-area-inset-right,0px) + 16px);bottom:8px;margin:0;font:600 13px system-ui;text-shadow:0 1px 3px #000';document.getElementById('menu').append(tag);
+ const tag=document.createElement('div');tag.textContent='Version 4.4.7';tag.style.cssText='position:fixed;right:calc(env(safe-area-inset-right,0px) + 16px);bottom:8px;margin:0;font:600 13px system-ui;text-shadow:0 1px 3px #000';document.getElementById('menu').append(tag);
  let busy=false,later=0;
  const get=async f=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),60000);try{const r=await fetch(BASE+f+'?t='+Date.now(),{cache:'no-store',signal:c.signal});if(!r.ok)throw Error(r.status);return await r.text()}finally{clearTimeout(t)}};
  const inMenu=()=>!playing&&!loading&&!document.getElementById('menu').hidden;
