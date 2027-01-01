@@ -132,7 +132,7 @@ img.ic{image-rendering:pixelated}small img.ic,.pop img.ic{width:24px;height:12px
 #lootbar{position:fixed;left:50%;top:calc(50% - 78px);width:64px;height:8px;transform:translateX(-50%);border:1px solid #f2ead8;border-radius:4px;background:#000a;overflow:hidden;pointer-events:none}
 #lootbar i{display:block;height:100%;width:0;background:#ffd24a}
 </style></head><body>
-<canvas id="c"></canvas><canvas id="sky" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none"></canvas><div id="hud"></div><div id="toast"></div><div id="stats"><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i></div><div id="carp"></div><div id="lootbar" hidden><i></i></div><div id="clock"></div><div id="bar"></div><canvas id="map" width="600" height="600"></canvas>
+<canvas id="c"></canvas><canvas id="sky" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none"></canvas><div id="mist" hidden style="position:fixed;inset:-8%;pointer-events:none;backdrop-filter:grayscale(1);background:radial-gradient(circle at 50% 50%,#bbb0 7%,#bbbc 42%),radial-gradient(ellipse 45% 28% at 12% 78%,#d2d2d2ee,#d2d2d200),radial-gradient(ellipse 40% 34% at 85% 70%,#d2d2d2dd,#d2d2d200),radial-gradient(ellipse 50% 26% at 25% 20%,#d2d2d2cc,#d2d2d200),radial-gradient(ellipse 55% 30% at 70% 95%,#d2d2d2ee,#d2d2d200),radial-gradient(ellipse 30% 22% at 90% 30%,#d2d2d299,#d2d2d200);animation:mist 14s ease-in-out infinite alternate"></div><style>@keyframes mist{to{transform:translate(4%,-3%)}}</style><div id="over" hidden style="position:fixed;left:50%;top:50%;pointer-events:none"></div><div id="hud"></div><div id="toast"></div><div id="stats"><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i></div><div id="carp"></div><div id="lootbar" hidden><i></i></div><div id="clock"></div><div id="bar"></div><canvas id="map" width="600" height="600"></canvas>
 <button class="m" id="fs">Full</button>
 <button class="m" id="gear">Settings</button>
 <button class="m" id="zoom">Zoom</button>
@@ -930,7 +930,7 @@ function mantleUI(){const b=$('jump'),show=!!mantleSpot();b.hidden=!show;if(!sho
  const r=$('bagb').getBoundingClientRect(),x=r.right+74>innerWidth?r.left-72:r.right+8;
  for(const[k,v]of[['left',x+'px'],['top',r.top+'px'],['right','auto'],['bottom','auto']])b.style.setProperty(k,v,'important')}
 // seconds a zombie needs to get over a fence, then lies where it fell
-const CLIMB=3.5,DOWN=2.5;
+const CLIMB=3.5,DOWN=1;
 function climbFence(z){
  const fx=z.tx-z.x,fy=z.ty-z.y,l=Math.hypot(fx,fy)||1;
  for(const[u,v]of[...D4].sort((a,b)=>b[0]*fx+b[1]*fy-a[0]*fx-a[1]*fy)){
@@ -1006,9 +1006,9 @@ const DEF={
  bat:['Skullknock bat','melee','Medium range',36,.55,1.6,[[3,7,9,3,K],[12,6,8,5,W],[20,5,10,7,W]]],
  spear:['Widowreach spear','melee','Long range',50,.85,2.4,[[1,7,23,2,W],[23,5,3,6,G],[26,6,4,4,L],[30,7,2,2,L]]],
  axe:['Timber axe','melee','Chops trees',34,.7,1.4,[[3,7,20,3,W],[20,3,6,11,G],[26,4,3,9,L]]],
- satchel:['Scout satchel','pack','Backpack',50,0,0,[[10,5,12,9,T],[10,5,12,4,W],[13,1,6,1,W]]],
- ranger:['Ranger pack','pack','Backpack',75,0,0,[[9,3,14,13,GR],[11,9,10,5,T],[13,1,6,2,K]]],
- titan:['Titan hauler','pack','Backpack',100,0,0,[[7,2,18,14,K],[9,8,14,6,G],[11,0,10,2,R],[5,6,2,8,G],[25,6,2,8,G]]]};
+ satchel:['Scout satchel','pack','Backpack',35,0,0,[[10,5,12,9,T],[10,5,12,4,W],[13,1,6,1,W]]],
+ ranger:['Ranger pack','pack','Backpack',55,0,0,[[9,3,14,13,GR],[11,9,10,5,T],[13,1,6,2,K]]],
+ titan:['Titan hauler','pack','Backpack',75,0,0,[[7,2,18,14,K],[9,8,14,6,G],[11,0,10,2,R],[5,6,2,8,G],[25,6,2,8,G]]]};
 const CIMG=[[[9,3,14,11,L],[14,5,4,7,R],[12,7,8,3,R]],[[11,3,10,12,G],[11,6,10,6,R]],[[9,4,14,9,W],[9,4,6,9,Y]],[[10,4,12,9,L],[14,4,4,9,T]],[[8,6,16,8,T],[10,4,12,2,W]],[[9,5,13,9,GR],[12,7,3,3,K]]];
 DEF.jacket=['Padded jacket','armor','15% less bite damage',15,0,0,[[9,4,14,13,T],[5,4,4,9,T],[23,4,4,9,T],[15,4,2,13,K]]];
 DEF.plate=['Plank armor','armor','30% less bite damage',30,0,0,[[9,3,14,14,W],[9,7,14,1,K],[9,12,14,1,K],[11,1,2,3,G],[19,1,2,3,G]]];
@@ -1153,7 +1153,7 @@ function dropItem(id,q){
 function dropStock(m,q){const bag=AMMO[m]?P.ammo:P.mats;q=Math.min(q,bag[m]||0);if(q){bag[m]-=q;feet().push('*'+m+'*'+q);ver++;say(q+' '+(MATS[m]||AMMO[m])+' dropped. Tap Search to pick it up.')}renderBag()}
 function renderCraft(){
  $('cap').textContent=`${used()} of ${cap()} slots used`;
- $('items').innerHTML=tabBar(craftGroup,'ctab')+RECIPES.map((r,i)=>r[0]==craftGroup?recipeRow(i):'').join('');
+ $('items').innerHTML=tabBar(craftGroup,'ctab')+RECIPES.map((r,i)=>[r,i]).filter(a=>a[0][0]==craftGroup).sort((a,b)=>canCraft(b[0][2])-canCraft(a[0][2])).map(a=>recipeRow(a[1])).join('');
 }
 $('tabI').onclick=()=>{craftTab=false;renderBag()};$('tabC').onclick=()=>{craftTab=true;renderBag()};$('tabS').onclick=()=>{craftTab='stats';renderBag()};
 
@@ -1391,9 +1391,9 @@ function leapStep(q){
  const u=keyf(q,[[0,0],[.22,1],[1,1]]),v=keyf(q,[[.2,0],[.55,.5],[.66,.56],[.92,1]]),sx=leap.x0+(leap.sx-leap.x0)*u,sy=leap.y0+(leap.sy-leap.y0)*u;
  P.x=sx+(leap.x1-leap.sx)*v;P.y=sy+(leap.y1-leap.sy)*v;
 }
-function windowPose(o,q){
+function windowPose(o,q,f=leap.f){
  const K=F=>keyf(q,F);unpose(o);
- o.rotation.set(0,leap.f,0);
+ o.rotation.set(0,f,0);
  o.position.y=K([[0,0],[.22,-.08],[.45,.22],[.66,.24],[.85,-.14],[1,0]]);
  bend(o,K([[0,0],[.22,.55],[.45,1],[.66,.95],[.85,.45],[1,0]]));
  o.head.rotation.x=K([[0,0],[.25,.15],[.5,-.45],[.7,-.4],[1,0]]);
@@ -1404,7 +1404,7 @@ function windowPose(o,q){
  o.knees[1].rotation.x=K([[0,0],[.45,.3],[.62,1.7],[.76,2.1],[.9,.8],[1,0]]);
  for(let i=0;i<2;i++){o.arms[i].rotation.x=K([[0,0],[.2,-1.45],[.6,i?-.75:-1.1],[.8,-.5],[1,0]]);o.elbows[i].rotation.x=K([[0,-.15],[.2,-.35],[.45,-.9],[.75,-.5],[1,-.15]]);
   o.arms[i].rotation.z=Math.sign(o.arms[i].position.x)*K([[0,0],[.25,.3],[.7,.3],[1,0]])}
- if(hero.item)hero.item.visible=q>=1;
+ if(o===hero&&hero.item)hero.item.visible=q>=1;
 }
 // ---- drawing the bow ----
 const DRAW_TIME=.8;let drawK=0,loose=0,bowRig=null;
@@ -1643,6 +1643,7 @@ function stone(dt){
  $('menu').append(b)}
 // ---- What's new: add the newest release at the top of this list ----
 const NEWS=[
+ ['4.4.9',['Window-style fence climbing, new stamina and sleep rules, new fog, bag sizes, status bars.']],
  ['4.4.8',['The death screen now says why you died.','A new photo on the roadside billboards.','Bug fixes.']],
  ['4.4.7',['New pixel loading screens with a progress bar and tips.','Car chase scene behind the Solo and Multiplayer menus.','Close What’s new with the X at the top.','A failed load now returns you to the menu instead of freezing.']],
  ['4.4.6',['Up to 6 players can ride one car. Whoever inserts the key drives; passengers can refuel but not siphon.','Food is found far more often inside houses (75%).','You see other players’ clothes, armor, weapons, actions and aim.','Sniper, marksman rifle, bow and crossbow: aim with the stick, release to fire.','Faraway players show as colored arrows on the map.']],
@@ -2067,7 +2068,7 @@ function attack(dir){
  if(leap||swing>0||!dir&&P.st<8||P.hp<=0)return;
  const[,,,dmg,rate,reach]=P.melee?DEF[P.melee]:[0,0,0,10,.45,1];
  // stick swings repeat fast and never stop; running out of stamina only slows them
- swing=dir?rate*(P.st<3?1.2:.7):rate;cool=swingDur=Math.min(.45,swing);P.st=Math.max(0,P.st-(dir?3:8));beep(140,.08);
+ swing=dir?rate*(P.st<3?1.2:.7):rate;cool=swingDur=Math.min(.45,swing);beep(140,.08);
  // an aimed swing only reaches what is in front
  const inArc=(x,y)=>{const a=x-P.x,b=y-P.y,d=Math.hypot(a,b);return!dir||d<.6||(a*dir[0]+b*dir[1])/d>.35};
  if(dir)P.face=Math.atan2(dir[0],dir[1]);
@@ -2294,7 +2295,7 @@ function update(dt){
  if(P.car)drive(dt,wx,wy,l,m);else if(l>.1&&!leap&&!(sitK>0)&&!climbWindow(wx,wy,l)){const on=map[P.y|0][P.x|0],v=(sneak?1.4:fast?4.2:2.6)*(on==9||on==10?.35:on==12?.7:1)*m*W[4]*(aim&&P.gun&&!swingable()?.75+.17*skill('focus')/MAXLV:1)*dt/l;move(P,wx*v,wy*v);if(on!=9&&map[P.y|0][P.x|0]==9){P.hp-=5;P.cause='You stepped on something sharp and bled out.';P.cause='You bled out after cutting yourself on broken window glass.';injure('Cut',rand(['Left leg','Right leg']));say('Cut by broken glass: -5 health')}}
  if(P.boost>0){P.boost-=dt;P.st=maxSt()}if(P.regen>0){P.regen-=dt;P.hp=Math.min(maxHp(),P.hp+2*dt)}
  const tired=P.need>=2;P.need=Math.min(4,P.need+D().surv*h*(fast||cool>0?4:2)/24);if(!tired&&P.need>=2)say('You are tired. Sleep in a bed, mattress or camping bag.');
- P.st=Math.max(0,Math.min(maxSt(),P.st+(fast?-2:tired?(P.st>15?-1:0):moved<.001?5+(nearFire()?1:0):2)*dt));
+ P.st=Math.max(0,Math.min(maxSt(),P.st+(fast||swing>0||gunWait>0?-5:5)*dt));if(P.need>3.2){P.st=Math.min(P.st,maxSt()/2);if(P.hp>maxHp()/2)P.hp-=dt}
  P.focus=Math.max(0,(P.focus??100)-.12*D().surv*dt);if(fires.some(f=>Math.hypot(f.x-P.x,f.y-P.y)<2.5))P.hp=Math.min(maxHp(),P.hp+dt);P.food=Math.max(0,P.food-.25*D().surv*(P.focus<25?2.5:1)*dt);if(!P.food){P.hp-=1.5*D().surv*dt;P.cause='You starved to death.'}
  if(level()>diffLevel)say('The zombies are getting stronger.');diffLevel=level();
  const noise=P.car?(P.car.in&&l>.1?12:0):l<=.1||sneak?0:fast?9:4,night=isNight();
@@ -2719,7 +2720,7 @@ function animate(o,c){
  if(o.zombie&&c.eat&&c.hp>0){const t=performance.now()/140,b=Math.sin(t);lean=.55+b*.16;o.position.y=-.5;o.rotation.y=Math.atan2(c.meal.x-c.x,c.meal.y-c.y);o.legs[0].rotation.x=o.legs[1].rotation.x=1.5-lean;o.arms[0].rotation.x=-1+b*.5;o.arms[1].rotation.x=-1-b*.5}
  if(o.zombie&&c.climb&&c.hp>0){const t=c.climb.t;o.rotation.y=c.climb.f;
   if(t<CLIMB){const k=t/CLIMB,j=Math.sin(t*13);o.position.y=Math.max(0,Math.sin(k*3.14)*.65-Math.abs(Math.sin(t*4))*.22);lean=.3+k*.6+j*.12;o.rotation.z=Math.sin(t*7)*.25;o.arms[0].rotation.x=-2.4+j*.5;o.arms[1].rotation.x=-2.4-j*.5;o.legs[0].rotation.x=Math.sin(t*11)*.9;o.legs[1].rotation.x=-o.legs[0].rotation.x}
-  else{const up=Math.min(1,(CLIMB+DOWN-t)/.8);lean=1.5*up;o.position.y=.15*up;o.legs[0].rotation.x=o.legs[1].rotation.x=0}}
+  else{const up=Math.min(1,(t-CLIMB)/.2,(CLIMB+DOWN-t)/.3);lean=1.5*up;o.position.y=.15*up;o.legs[0].rotation.x=o.legs[1].rotation.x=0}}
  if(o.knees){
   if(o.zombie&&c.eat&&c.hp>0){o.knees[0].rotation.x=o.knees[1].rotation.x=1.1}
   if(o.zombie&&c.climb&&c.hp>0&&c.climb.t<CLIMB){o.knees[0].rotation.x=o.knees[1].rotation.x=1;o.elbows[0].rotation.x=o.elbows[1].rotation.x=-.8}
@@ -2728,7 +2729,7 @@ function animate(o,c){
   if(c.hit>0){o.head.rotation.x=-flinch*.6;o.torso.rotation.y=flinch*.35}
  }
  if(o.w&&c.hp>0&&!(c.eat||c.climb))lean+=o.zombie?.12:run&&!sneak?.2:.05;
- o.rotation.x=lean;const r=c.hit>0;
+ o.rotation.x=lean;if(o.bent){unpose(o);o.head.rotation.x=0;o.bent=0}if(o.zombie&&c.climb&&c.hp>0&&c.climb.t<CLIMB){windowPose(o,c.climb.t/CLIMB,c.climb.f);o.bent=1}const r=c.hit>0;
  if(r!==!!o.red){o.red=r;const m=matCache.hit||(matCache.hit=new THREE.MeshPhongMaterial({color:0xd0392b,flatShading:true}));o.traverse(n=>{if(n.isMesh&&n.material.isMeshPhongMaterial){n.userData.m=n.userData.m||n.material;n.material=r?m:n.userData.m}})}
 }
 function freeModel(o){const shared=new Set(Object.values(geoCache));o.traverse(n=>{if(n.geometry&&!shared.has(n.geometry))n.geometry.dispose()})}
@@ -2971,12 +2972,19 @@ function daylight(h){
  sky.intensity=a[3]+(b[3]-a[3])*f;sun.intensity=a[4]+(b[4]-a[4])*f;
  const t=Math.max(0,Math.min(1,(h-6)/12));sun.position.set(5-10*t,1+5*Math.sin(t*Math.PI),3.5);
 }
+const LOW={};
+function hudFix(){const m=$('map'),r=m.getBoundingClientRect();if(!m.classList.contains('big')){const c=$('clock').style,b=$('phoneb').style;c.left=r.left+'px';c.top=r.bottom+4+'px';b.left=r.right+6+'px';b.top=Math.max(r.top,$('stats').getBoundingClientRect().bottom+16)+'px';b.width='44px'}
+ const v=[['❤️',P.hp*100/maxHp(),'#e5392f'],['⚡',P.st*100/maxSt(),'#ffd21f'],['🍖',P.food,'#3fc24a'],['💤',100-P.need*25,'#5aa0ff'],['🎯',P.focus??100,'#b06cff']];
+ v.forEach(([i,n])=>LOW[i]=n<25||LOW[i]&&n<50);
+ $('over').hidden=$('phoneb').hidden||P.hp<=0;
+ $('over').innerHTML=`<div style="position:absolute;bottom:44px;left:-60px;width:120px;text-align:center;font-size:18px">${v.filter(a=>LOW[a[0]]).map(a=>a[0]).join('')}</div><div style="position:absolute;left:24px;top:-34px">${v.map(([i,n,c])=>`<div style="font:9px system-ui;display:flex;gap:2px;align-items:center">${i}<b style="width:34px;height:4px;background:#0008"><b style="display:block;height:4px;width:${Math.max(0,Math.min(100,n))}%;background:${c}"></b></b></div>`).join('')}</div>`;
+ $('mist').hidden=weather()!=3||$('over').hidden}
 function draw(){
  const W=innerWidth,H=innerHeight;
  if(!window.THREE){$('hud').textContent='3D could not load. Check your connection and reopen.';return}
  if(!rd)init();
  if(gfxLevel!=opt.gfx)setQuality(opt.gfx);
- const pr=Math.min(devicePixelRatio||1,quality?2:.9),sk=[W,H,pr].join();if(sk!=sizeKey){sizeKey=sk;rd.setPixelRatio(pr);rd.setSize(W,H,false);const r=$('clock').getBoundingClientRect(),b=$('phoneb').style;b.left=r.left+'px';b.top=r.bottom+8+'px';b.width=r.width+'px'}
+ const pr=Math.min(devicePixelRatio||1,quality?2:.9),sk=[W,H,pr].join();if(sk!=sizeKey){sizeKey=sk;rd.setPixelRatio(pr);rd.setSize(W,H,false);}
  const now=performance.now(),rdt=Math.min(.05,(now-tPrev)/1000);fdt=playing?rdt:0;tPrev=now;
  // a fresh body after respawning or starting again
  if(P.hp>0&&hero.rag){scene.remove(hero);freeModel(hero);hero=survivor()}
@@ -2993,7 +3001,7 @@ function draw(){
  if(P.hp>0){place(hero,true,P);pose(hero);gear();hero.visible=!P.car}else if(P.rag){ragStep(P.rag,rdt);ragPose(hero,P.rag);hero.visible=true;if(torch){torch.visible=glowL.visible=false;U.lOn.value=0}}drawCars();drawSearch();drawMates(hid[P.y|0][P.x|0]);
  if(P.hp>0){hero.rotation.order='YXZ';hero.rotation.x=0}
  hero.rotation.z=0;
- if(leap?.win&&P.hp>0)windowPose(hero,Math.min(1,leap.t/leap.dur));
+ if(leap&&P.hp>0)windowPose(hero,Math.min(1,leap.t/leap.dur));
  else if(leap&&P.hp>0){const k=Math.min(1,leap.t/leap.dur),a=Math.sin(Math.PI*k),up=Math.min(1,k/.3),land=Math.max(0,(k-.7)/.3),w=Math.sin(k*26)*a,flop=Math.sin(land*Math.PI);
   hero.position.y=a*.95-flop*.25;hero.rotation.y=leap.f;hero.rotation.x=a*.95+flop*.5;hero.rotation.z=a*.5+w*.18;
   for(let i=0;i<2;i++){const d=i?-1:1;hero.arms[i].rotation.x=-2.8*up*(1-land*.7)+w*.4*d;hero.elbows[i].rotation.x=-1.3*a-flop*.5;
@@ -3030,7 +3038,7 @@ mark.position.set(P.x,1.85,P.y);mark.visible=!inside;
  mantleUI();drawFires(now);render();if(now-mapAt>250){mapAt=now;miniMap();checkQuests()}
  $('hud').textContent=`FPS ${shown}`;
  if(now-uiAt>100){uiAt=now;
- [[P.hp*100/maxHp(),'#e5392f',P.hp],[P.st*100/maxSt(),'#ffd21f',P.st],[P.food,'#3fc24a',P.food],[100-P.need*25,'#5aa0ff',100-P.need*25],[P.focus??100,'#b06cff',P.focus??100]].forEach(([v,c,num],i)=>{const e=$('stats').children[i];v=Math.max(0,v);e.style.background=`conic-gradient(${v<25?'#888':c} ${v}%,#555a 0)`;e.firstChild.textContent=Math.max(0,num)|0});carUI();$('zz').hidden=!(P.hp>0&&!P.car&&nearBed());
+ [[P.hp*100/maxHp(),'#e5392f',P.hp],[P.st*100/maxSt(),'#ffd21f',P.st],[P.food,'#3fc24a',P.food],[100-P.need*25,'#5aa0ff',100-P.need*25],[P.focus??100,'#b06cff',P.focus??100]].forEach(([v,c,num],i)=>{const e=$('stats').children[i];v=Math.max(0,v);e.style.background=`conic-gradient(${v<25?'#888':c} ${v}%,#555a 0)`;e.firstChild.textContent=Math.max(0,num)|0});hudFix();carUI();$('zz').hidden=!(P.hp>0&&!P.car&&nearBed());
  $('toast').textContent=msgT>0||P.hp<=0?msg:o?'Search: '+o.name:ladderNear()?'Ladder: tap Open or close to climb':'';
  $('clock').innerHTML=`<div style="line-height:1.1;text-align:center">${String(time|0).padStart(2,'0')}:${String(time%1*60|0).padStart(2,'0')}<br><small style="font-size:9px">Day ${P.day} ${weather()==0&&isNight()?'🌙':['☀️','🌦️','🌧️','🌫️','🌨️','❄️'][weather()]} ${WX[weather()][0]}</small></div>`;renderBar();
  }
@@ -3590,9 +3598,9 @@ window.DC_OK=1;
 <script>
 // ---- in-game updater ----
 (()=>{
- const BUILD=40.48,BASE='https://arcipekyle79-bit.github.io/dead-county/';
+ const BUILD=40.49,BASE='https://arcipekyle79-bit.github.io/dead-county/';
  if(window.DC_OK)try{localStorage.removeItem('dc_try')}catch(e){}
- const tag=document.createElement('div');tag.textContent='Version 4.4.8';tag.style.cssText='position:fixed;right:calc(env(safe-area-inset-right,0px) + 16px);bottom:8px;margin:0;font:600 13px system-ui;text-shadow:0 1px 3px #000';document.getElementById('menu').append(tag);
+ const tag=document.createElement('div');tag.textContent='Version 4.4.9';tag.style.cssText='position:fixed;right:calc(env(safe-area-inset-right,0px) + 16px);bottom:8px;margin:0;font:600 13px system-ui;text-shadow:0 1px 3px #000';document.getElementById('menu').append(tag);
  let busy=false,later=0;
  const get=async f=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),60000);try{const r=await fetch(BASE+f+'?t='+Date.now(),{cache:'no-store',signal:c.signal});if(!r.ok)throw Error(r.status);return await r.text()}finally{clearTimeout(t)}};
  const inMenu=()=>!playing&&!loading&&!document.getElementById('menu').hidden;
