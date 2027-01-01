@@ -639,7 +639,7 @@ const ladderNear=()=>{for(const k in ladders){const x=k%N+.5,y=(k/N|0)+.5;if(Mat
 // The county is rebuilt from its seed, so a save only needs to hold what changed since then.
 const SAVE='deadcounty-save';let memSave=null,fresh,origin,memCoop=null;
 const COOP=SAVE+'-coop';
-const grids=()=>({map,veg}),tables=()=>({items,drops,furn,back,chests,done,dropped,bars,chops,hits,smelt,farm});
+const grids=()=>({map,veg}),regrow={},tables=()=>({regrow,items,drops,furn,back,chests,done,dropped,bars,chops,hits,smelt,farm});
 const pack=o=>JSON.stringify(o,(k,v)=>k=='m'||k=='rag'||k=='climb'?undefined:v);
 function snapshot(){
  fresh=copyWorld();origin=copyWorld();
@@ -700,8 +700,9 @@ function freshSpawn(){
 }
 function build_(r){
  world(r);
- hits={};smelt={};
+ hits={};smelt={};for(const k in regrow)delete regrow[k];
  {const q=rng(seed+77);for(let y=2;y<N-2;y++)for(let x=2;x<N-2;x++){if(map[y][x]||hid[y][x]||gnd[y][x]=='water'||items[y*N+x]!==undefined)continue;const wet=D8.some(([a,b])=>gnd[y+b][x+a]=='water'||map[y+b][x+a]==12||veg[y+b][x+a]=='wheat');if(q()<(wet?.07:/grass|meadow/.test(gnd[y][x])?.006:0))map[y][x]=q()<.75?20:21}}
+ {const a=rng(seed+78);let n=0;for(const row of map)for(const t of row)if(t==20||t==21)n++;n=Math.round(n*.05);for(let i=0;n>0&&i<900000;i++){const x=2+a()*(N-4)|0,y=2+a()*(N-4)|0;if(map[y][x]===0&&!hid[y][x]&&gnd[y][x]!='water'&&items[y*N+x]===undefined){map[y][x]=a()<.75?20:21;n--}}}
  for(let y=1;y<N-1;y++)for(let x=1;x<N-1;x++){const h=hid[y][x];if(!h)continue;
   const n=[[1,0],[-1,0],[0,1],[0,-1]].filter(([a,b])=>hid[y+b][x+a]!=h);
   if(n.length&&map[y][x]==3)map[y][x]=6;
@@ -1228,23 +1229,23 @@ function icon(id){
 
 const STARTER=['axe','pickaxe','hoe'],BUILD={spikes:['Spike barrier',29,{stick:6}],furnace:['Furnace',28,{rock:5}],stonewall:['Stone wall',22,{rock:3}],stonefence:['Stone fence',23,{rock:2}],ironwall:['Iron wall',24,{iron:3}],ironfence:['Iron fence',25,{iron:2}],woodfence:['Wood fence',26,{stick:5}],logwall:['Log wall',27,{logs:3}]},FUEL={logs:30,stick:12,paper:5};
 const COL={22:'st',23:'st',24:'ir',25:'ir',26:'wood',27:'wood'};
-MATS.rock='Rock';MATS.iron='Iron ore';MIMG.rock=[[9,5,12,8,G],[13,3,6,3,L]];MIMG.iron=[[9,5,12,8,G],[11,7,3,3,Y],[17,6,3,3,L]];
+MATS.rock='Stone';MATS.iron='Iron';MATS.ore='Iron ore';MIMG.rock=[[9,5,12,8,G],[13,3,6,3,L]];MIMG.ore=[[9,5,12,8,G],[11,7,3,3,Y],[17,6,3,3,Y]];MIMG.iron=[[9,5,12,8,G],[11,7,3,3,Y],[17,6,3,3,L]];
 DEF.pickaxe=['Pickaxe','melee','Mines rocks and boulders',20,.7,1.4,[[3,7,20,3,W],[22,2,4,12,G]]];
 for(const[id,[n,t,need]]of Object.entries(BUILD)){DEF[id]=[n,'build',t==29?'Aim to place. Hurts zombies and wild wolves. Break with an axe':t==28?'Smelts rocks into iron':'Hold aim and walk a line, release to build',0,0,0,[[8,3,16,11,t==24||t==25?L:t>25?W:G],[t==28?13:8,8,t==28?6:16,2,t==28?Y:K]]];RECIPES.push(['Gear',id,need])}
 let trail=null,tapDraw=false,fzk=null,nameTag,PNAME='';try{PNAME=localStorage.getItem('pname')||''}catch(e){}
 function mine([x,y]){const k=y*N+x,t=map[y][x],axe=P.melee=='axe',need=t==21?6:t==24?8:t==27?(axe?3:5):3;chops[k]=(chops[k]||0)+1;P.face=Math.atan2(x+.5-P.x,y+.5-P.y);beep(320,.08);netNoise(P.x,P.y,8);
  if(chops[k]<need)return pop(`Mine ${chops[k]}/${need}`);delete chops[k];once('mine'+t,1,'first time mined');
- if(t<22)addMat('rock',t==21?5:2);else{const id=Object.keys(BUILD).find(i=>BUILD[i][1]==t);if(!give(id))return say('Bag full');delete smelt[k]}
+ if(t<22){addMat('rock',t==21?5:2);addMat('ore',t==21?2:1);regrow[k]={t,at:stamp(),s:0}}else{const id=Object.keys(BUILD).find(i=>BUILD[i][1]==t);if(!give(id))return say('Bag full');delete smelt[k]}
  map[y][x]=0;ver++;paintTile(x,y)}
 function fz(a){const k=fzk,f=smelt[k]||={r:0,f:0,o:0,t:0};
  if(FUEL[a]&&P.mats[a]>0){P.mats[a]--;f.f+=FUEL[a]}
- if(a=='in'&&P.mats.rock>0){P.mats.rock--;f.r++}
- if(a=='out'&&f.r){f.r--;f.t=0;addMat('rock',1)}
+ if(a=='in'&&P.mats.ore>0){P.mats.ore--;f.r++}
+ if(a=='out'&&f.r){f.r--;f.t=0;addMat('ore',1)}
  if(a=='ore'&&f.o){addMat('iron',f.o);f.o=0}
  let el=$('fz');if(a=='x'){fzk=null;return el.remove()}
  if(!el){el=document.createElement('div');el.id='fz';el.style.cssText='position:fixed;z-index:20;left:50%;top:50%;transform:translate(-50%,-50%);width:min(320px,92vw);background:#222428;color:#fff;border:2px solid #9a8a5a;padding:12px;text-align:center';el.onclick=e=>{const a=e.target.dataset.f;if(a)fz(a)};document.body.append(el)}
  const b=(a,t)=>`<button class="m" data-f="${a}">${t}</button>`;
- el.innerHTML=`<h2>Furnace</h2><p>Rocks inside: ${f.r}. Fuel: ${Math.ceil(f.f)}s. Iron ore ready: ${f.o}</p>`+b('in',`Add rock (${P.mats.rock||0})`)+b('out','Take rock')+Object.entries(FUEL).map(([m,t])=>b(m,`Burn ${MATS[m]} ${t}s (${P.mats[m]||0})`)).join('')+b('ore','Collect iron')+b('x','Close')}
+ el.innerHTML=`<h2>Furnace</h2><p>Iron ore inside: ${f.r}. Fuel: ${Math.ceil(f.f)}s. Iron ready: ${f.o}</p>`+b('in',`Add iron ore (${P.mats.ore||0})`)+b('out','Take ore')+Object.entries(FUEL).map(([m,t])=>b(m,`Burn ${MATS[m]} ${t}s (${P.mats[m]||0})`)).join('')+b('ore','Collect iron')+b('x','Close')}
 const ripe=f=>f.c&&stamp()>=f.at;
 function bushNear(){
  for(let y=(P.y|0)-1;y<=(P.y|0)+1;y++)for(let x=(P.x|0)-1;x<=(P.x|0)+1;x++)if(veg[y]?.[x]=='bush'&&!done[y*N+x]&&Math.hypot(x+.5-P.x,y+.5-P.y)<1.3)return{bush:y*N+x,box:[x,y,x+1,y+1],name:'Bush'};
@@ -1298,6 +1299,16 @@ function cast(dir){
 const KINDS={wolf:{icon:'🐺',food:'bone',hp:80,col:'#777b80',size:1,speed:3.2},cat:{icon:'🐱',food:'fish',hp:40,col:'#d98a3a',size:.6,speed:3}};
 const pets=()=>P.pets||={},petD=a=>Math.hypot(a.x-P.x,a.y-P.y);
 let spawnT=5;
+DEF.apple=['Apple','use','+12 hunger, +3 health',0,0,0,[[10,4,12,10,R],[15,1,2,4,W],[17,2,4,2,GR]]];
+DEF.pie=['Apple pie','use','+45 hunger, +10 health, +15 stamina',0,0,0,[[6,8,20,6,W],[8,5,16,4,Y],[11,6,3,2,R],[18,6,3,2,R]]];
+FOOD.apple=['Apple: +12 hunger, +3 health',3,0,12];FOOD.pie=['Apple pie: +45 hunger, +10 health, +15 stamina',10,15,45];
+RECIPES.push(['Food','pie',{flour:1,apple:1}]);
+setInterval(()=>{if(!playing||guest())return;for(const k in regrow){const r=regrow[k],x=k%N,y=k/N|0;
+ if(map[y][x]!==0||farm[k]){delete regrow[k];ver++;continue}
+ const d=(stamp()-r.at)/24,st=r.t?0:d<1?0:d<2?1:d<3?2:3;
+ if(st!==r.s){r.s=st;ver++}
+ if(d>=(r.t?4:5)&&!occupied(x,y)){map[y][x]=r.t||4;if(!r.t)veg[y][x]=r.v;delete regrow[k];ver++;paintTile(x,y)}}},1000);
+
 const hurtPet=()=>Object.entries(pets()).find(([k,a])=>a.tamed&&a.hp>0&&petD(a)<=1.8);
 setInterval(()=>{const b=$('hp_');if(b)b.hidden=!(playing&&hurtPet())},300);
 setTimeout(()=>$('hp_').onpointerdown=e=>{e.preventDefault();const p=hurtPet();if(!p)return;const[k,a]=p,i=P.bag.indexOf('c3');if(a.hp>=KINDS[k].hp)return say('Your '+k+' is already healthy');if(i<0)return say('You need a bandage');a.hp=Math.min(KINDS[k].hp,a.hp+30);remove(i);beep(600,.1);say('Your '+k+' feels better')});
@@ -1593,7 +1604,7 @@ function stone(dt){
  if(fishing){if(Math.hypot(P.x-fishing.x,P.y-fishing.y)>.3||inHand()!='rod'||P.hp<=0){fishing=null;say('You reeled in early')}
   else if((fishing.t-=dt)<=0){fishing=null;if(Math.random()<.8){if(!give('fish'))say('Bag full')}else say('The fish got away')}}
  if(P.hp>0)for(const id of STARTER)if(!P.bag.includes(id))P.bag.push(id);
- for(const f of Object.values(smelt))if(f.r&&f.f>0){const d=Math.min(dt,f.f);f.f-=d;f.t+=d;if(f.t>=10){f.t=0;f.r--;if(Math.random()<.6)f.o++}}
+ for(const f of Object.values(smelt))if(f.r&&f.f>0){const d=Math.min(dt,f.f);f.f-=d;f.t+=d;if(f.t>=10){f.t=0;f.r--;f.o++}}
  if(fzk!==null){const[x,y]=[fzk%N+.5,(fzk/N|0)+.5];if(map[y|0][x|0]!=28||Math.hypot(x-P.x,y-P.y)>2||P.hp<=0)fz('x');else if((time*200|0)%8==0)fz()}
  const id=inHand(),B=BUILD[id];
  if(B&&!P.car&&P.hp>0&&(aim||tapDraw)){if(aim&&B[1]==29){const[a,b]=aimDir();P.face=Math.atan2(a,b)}trail||=new Set();const k=(P.y|0)*N+(P.x|0);if(!trail.has(k)){trail.add(k);ver++}}
@@ -1609,6 +1620,7 @@ function stone(dt){
  $('menu').append(b)}
 // ---- What's new: add the newest release at the top of this list ----
 const NEWS=[
+ ['4.4.4',['Chopped trees leave a stump and regrow in 5 days.','Mined rocks and rubble leave crumbs and regrow in 4 days.','15% chance of an apple from a tree. New apple pie: 1 flour and 1 apple.','Mining gives stone and iron ore. Smelt ore into iron for iron walls and fences.','Killed zombies return elsewhere after the body is gone.','5% more rocks and rubble.']],
  ['4.4.3',['Fixed the freeze after chopping a tree or mining stone and rubble.','Chopping, mining and building no longer reset your explored map.']],
  ['4.4.2',['“What’s new?” now shows the latest updates.']],
  ['4.4.1',['EXP comes from first-time actions, not quests.','You need 1 EXP to upgrade. Stats go up to level 100.','Heal your pet with a bandage.','Sleeping skips 5 hours.','New stamina, resting and campfire healing.','Items stack to 64. Drag one item onto another to swap them.','Camping bags and water bottles no longer stack.','The minimap shows only your position.','Axe head flipped.']],
@@ -1887,7 +1899,7 @@ function chop([x,y]){
  const k=y*N+x,big=veg[y][x]=='oak';chops[k]=(chops[k]||0)+1;P.face=Math.atan2(x+.5-P.x,y+.5-P.y);beep(170,.1);
  netNoise(P.x,P.y,8);for(const z of Z)if(Math.hypot(z.x-x,z.y-y)<8){z.tx=P.x;z.ty=P.y;z.alert=1}
  const need=big?5:3;if(chops[k]<need)return pop(`Chop ${chops[k]}/${need}`);
- mark_('chop');once('chop',1,'first tree');map[y][x]=0;veg[y][x]='';delete chops[k];ver++;paintTile(x,y);
+ mark_('chop');regrow[k]={v:veg[y][x],at:stamp(),s:0};if(Math.random()<.15&&give('apple'))pop('+1 Apple','apple');once('chop',1,'first tree');map[y][x]=0;veg[y][x]='';delete chops[k];ver++;paintTile(x,y);
  const n=big?4:2;P.mats.logs=(P.mats.logs||0)+n;pop(`+${n} Logs`);say('Timber!');
 }
 const occupied=(x,y)=>[P,...Z].some(o=>Math.abs(o.x-x-.5)<.7&&Math.abs(o.y-y-.5)<.7);
@@ -2532,6 +2544,10 @@ function build(inside){
  for(let y=(P.y|0)-3;y<(P.y|0)+18;y++)for(let x=(P.x|0)-3;x<(P.x|0)+18;x++)if(hid[y]?.[x]&&hid[y][x]!=inside&&front(x,y,2.5,13))cut.add(hid[y][x]);
  for(const H of houses)if(H.g)H.g.visible=false;
  const put=(k,x,y,z,w,h,d)=>{if(see&&M[k]){const c=ghostInst(k),j=gn[k]||0;if(j<6000){c.setMatrixAt(j,m.makeScale(w,h,d).setPosition(x,y,z));gn[k]=j+1}return}const i=n[k]||0;if(i>=CAP)return;M[k].setMatrixAt(i,m.makeScale(w,h,d).setPosition(x,y,z));n[k]=i+1};
+ for(const k in regrow){const r=regrow[k],x=k%N,y=k/N|0,cx=x+.5,cz=y+.5;if(Math.abs(x-P.x)>viewR||Math.abs(y-P.y)>viewR)continue;see=false;
+  if(r.t){for(const[a,b]of[[-.2,-.1],[.15,.2],[.2,-.2],[-.1,.22]])put('st',cx+a,.04,cz+b,.14,.08,.12)}
+  else if(!r.s)put('trunk',cx,.12,cz,.34,.24,.34);
+  else{const h=[0,.16,.38,.9][r.s];put('trunk',cx,h/2,cz,.04*r.s,h,.04*r.s);put('leaf',cx,h+.05,cz,.14*r.s,.12*r.s,.14*r.s)}}
  for(let y=Math.max(0,(P.y|0)-viewR);y<Math.min(map.length,(P.y|0)+viewR+1);y++)for(let x=Math.max(0,(P.x|0)-viewR);x<Math.min(N,(P.x|0)+viewR+1);x++){
   const t=map[y][x],h=hid[y][x],s=style[y][x],cx=x+.5,cz=y+.5;see=false;
   if(y>=N&&(!h||h!=inside))continue;
@@ -2697,7 +2713,9 @@ function wither(c,age){
 }
 function drawCorpses(inside){
  let shown_=0;
- corpses=corpses.filter(c=>{if(!(c.rot>=1))return true;dropModel(c);return false});
+ corpses=corpses.filter(c=>{if(!(c.rot>=1))return true;dropModel(c);
+  if(!guest())for(let i=0;i<200;i++){const x=2+Math.random()*(N-4),y=2+Math.random()*(N-4),t=map[y|0][x|0];if((t==0||t==5)&&!hid[y|0][x|0]&&Math.hypot(x-P.x,y-P.y)>20){Z.push({x,y,hp:60,blind:Math.random()<.25,tx:x,ty:y,bite:0,id:++hunterId});byIdFor=null;break}}
+  return false});
  for(let i=corpses.length-1;i>=0;i--){const c=corpses[i],h=hid[c.y|0][c.x|0];
   if(Math.abs(c.x-P.x)>26||Math.abs(c.y-P.y)>26||(h&&h!=inside)||shown_>=60){dropModel(c);continue}
   if(!c.m){c.m=survivor(outfit(c.blind));pool.push(c.m);c.hit=0}
@@ -3470,9 +3488,9 @@ window.DC_OK=1;
 <script>
 // ---- in-game updater ----
 (()=>{
- const BUILD=40.43,BASE='https://arcipekyle79-bit.github.io/dead-county/';
+ const BUILD=40.44,BASE='https://arcipekyle79-bit.github.io/dead-county/';
  if(window.DC_OK)try{localStorage.removeItem('dc_try')}catch(e){}
- const tag=document.createElement('div');tag.textContent='Version 4.4.3';tag.style.cssText='position:fixed;right:calc(env(safe-area-inset-right,0px) + 16px);bottom:8px;margin:0;font:600 13px system-ui;text-shadow:0 1px 3px #000';document.getElementById('menu').append(tag);
+ const tag=document.createElement('div');tag.textContent='Version 4.4.4';tag.style.cssText='position:fixed;right:calc(env(safe-area-inset-right,0px) + 16px);bottom:8px;margin:0;font:600 13px system-ui;text-shadow:0 1px 3px #000';document.getElementById('menu').append(tag);
  let busy=false,later=0;
  const get=async f=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),60000);try{const r=await fetch(BASE+f+'?t='+Date.now(),{cache:'no-store',signal:c.signal});if(!r.ok)throw Error(r.status);return await r.text()}finally{clearTimeout(t)}};
  const inMenu=()=>!playing&&!loading&&!document.getElementById('menu').hidden;
