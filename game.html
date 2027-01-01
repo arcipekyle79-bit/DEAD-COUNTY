@@ -182,6 +182,7 @@ img.ic{image-rendering:pixelated}small img.ic,.pop img.ic{width:24px;height:12px
 <button class="b" id="loot" style="right:82px;bottom:156px">Search</button>
 <button class="b" id="sneak" style="right:16px;bottom:222px">Sneak</button>
 <button class="b" id="run" style="right:82px;bottom:222px">Run</button>
+<button class="b" id="hp_" style="right:148px;bottom:288px" hidden>Heal pet</button>
 <button class="b" id="zz" style="right:82px;bottom:288px" hidden>Sleep</button>
 <button class="b" id="lamp" style="right:16px;bottom:288px">Light off</button>
 <button class="b" id="jump" style="right:148px;bottom:222px" hidden>Mantle</button>
@@ -1102,7 +1103,7 @@ const MIMG={
  a6:[[5,4,19,2,W],[24,3,4,4,'#bfe4ff'],[3,3,4,4,R],[5,10,19,2,W],[24,9,4,4,'#bfe4ff'],[3,9,4,4,R]],
  logs:[[5,3,22,5,W],[5,9,22,5,'#6e4526'],[24,3,3,5,'#d2a86e'],[24,9,3,5,'#d2a86e']]};
 const pic=id=>`<img class="ic" src="${icon(id)}" alt="">`;
-const count=id=>P.bag.filter(x=>x===id).length,solo=id=>DEF[id][1]=='melee'||['rod','smg','ar','lmg','dmr','sniper','bow','crossbow'].includes(id),qty=id=>solo(id)?1:count(id),stacks=()=>P.bag.filter((id,i)=>!isWear(id)&&(solo(id)||P.bag.indexOf(id)==i)),fits=id=>isWear(id)?worngear().length<GEAR_SLOTS:(!solo(id)&&P.bag.includes(id))||stacks().length<cap();
+const count=id=>P.bag.filter(x=>x===id).length,solo=id=>DEF[id][1]=='melee'||['camp','c9','rod','smg','ar','lmg','dmr','sniper','bow','crossbow'].includes(id),qty=id=>solo(id)?1:count(id),stacks=()=>P.bag.filter((id,i)=>!isWear(id)&&(solo(id)||P.bag.slice(0,i).filter(x=>x===id).length%64==0)),fits=id=>isWear(id)?worngear().length<GEAR_SLOTS:(!solo(id)&&count(id)%64!=0)||stacks().length<cap();
 const GEAR_SLOTS=35,isWear=id=>['clothes','helmet','armor'].includes(DEF[id]?.[1]),worngear=()=>P.bag.filter(isWear),isOn=id=>worn().includes(id)||P.helm===id||P.armor===id,fullMsg=id=>isWear(id)?'Clothing tiles full. Drop something in the Stats tab.':'Bag full. Drop something or find a bigger backpack.';
 const canCraft=need=>Object.entries(need).every(([m,n])=>have(m)>=n);
 function findMat(){const m=rand(Object.keys(MATS).filter(k=>k!='plank'&&k!='lighter'&&k!='matches'&&k!='paper'&&k!='rock'&&k!='iron'&&k!='fur'));P.mats[m]=(P.mats[m]||0)+1;pop('+1 '+MATS[m]+' (x'+P.mats[m]+')',m)}
@@ -1120,7 +1121,7 @@ function craft(i){
  for(const m in need){if(!DEF[m]){P.mats[m]-=need[m];continue}
   for(let k=0;k<need[m];k++){remove(P.bag.indexOf(m));if(m=='c9')P.mats.bottle=(P.mats.bottle||0)+1}}
  if(DEF[id])give(id);else{const bag=AMMO[id]?P.ammo:P.mats;bag[id]=(bag[id]||0)+n;pop('+'+n+' '+made(id),id)}
- mark_('craft');beep(760,.12);renderBag();
+ mark_('craft');once('craft'+id,2,'first craft');beep(760,.12);renderBag();
 }
 function recipeRow(i){
  const[,id,need,n=1]=RECIPES[i];
@@ -1138,13 +1139,20 @@ const WX=[['Sunny',.7,1,1,1],['Light rain',.9,.8,.7,1],['Heavy rain',1,.5,.4,.95
 // flashlight strength per weather, and game hours for a body to wither (snow freezes it)
 const TORCH=[1,.75,.5,.6,.8,.5],ROT=[48,24,12,48];
 // stats: tasks pay XP, 1 XP buys 1 level, 50 levels each. XP is stored in tenths to keep sums exact.
-const MAXLV=50,STATS=[['focus','Focus','Low focus means missed shots, especially while moving or at long range. Shooting also slows you',l=>`Hit chance: ${Math.round(hitChance(6,l)*100)}% mid range, ${Math.round(hitChance(10,l)*100)}% long range`],
+const MAXLV=100,STATS=[['focus','Focus','Low focus means missed shots, especially while moving or at long range. Shooting also slows you',l=>`Hit chance: ${Math.round(hitChance(6,l)*100)}% mid range, ${Math.round(hitChance(10,l)*100)}% long range`],
  ['hp','Health','Maximum health +2 per level',l=>`Maximum health ${100+l*2}`],['st','Stamina','Maximum stamina +2 per level',l=>`Maximum stamina ${100+l*2}`]];
-const skill=k=>(P.skill&&P.skill[k])||0,maxHp=()=>100+2*skill('hp'),maxSt=()=>100+2*skill('st'),xpText=t=>(t/10).toFixed(1);
-// close shots always land; farther ones miss more until focus is trained (level 50 never misses)
+const gain=(v,why)=>{P.xp=Math.round(((P.xp||0)+v)*1000)/1000;pop('+'+xpText(v)+' XP: '+why)};
+const once=(k,v,why)=>{if((P.once||={})[k])return;P.once[k]=1;gain(v,why)};
+let farRun=0;
+setInterval(()=>{if(!playing||!P||P.hp<=0)return;
+ if(P.hp<15)P.near=1;else if(P.near&&P.hp>40){P.near=0;gain(.3,'survived near death')}
+ if(run&&!P.car&&P.lx!==undefined){farRun+=Math.min(3,Math.hypot(P.x-(P.qx??P.x),P.y-(P.qy??P.y)));if(P.st<1&&farRun>80){farRun=0;gain(.5,'ran until exhausted')}}else if(P.st>=maxSt())farRun=0;
+ P.qx=P.x;P.qy=P.y},250);
+const skill=k=>(P.skill&&P.skill[k])||0,maxHp=()=>100+2*skill('hp'),maxSt=()=>100+2*skill('st'),xpText=t=>(t/10).toFixed(2);
+// close shots always land; farther ones miss more until focus is trained (level 100 never misses)
 const hitChance=(d,l=skill('focus'),moving)=>1-(1-l/MAXLV)*Math.min(.9,.25+Math.max(0,d-2)*.1+(moving?.3:0));
 function upgrade(k,want){
- const n=Math.min(want,P.xp||0,Math.round((MAXLV-skill(k))*10));if(n<=0)return;
+ if((P.xp||0)<10)return say('You need 1 XP to upgrade');const n=Math.min(want,Math.floor(P.xp/10)*10,Math.round((MAXLV-skill(k))*10));if(n<=0)return;
  P.xp-=n;P.skill={...P.skill,[k]:Math.round(skill(k)*10+n)/10};if(k=='hp')P.hp+=n/5;if(k=='st')P.st+=n/5;
  beep(880,.12);renderBag();
 }
@@ -1180,8 +1188,8 @@ function gearView(){
  return`<div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:0 0 32%">${bodyView()}</div><div style="flex:1;min-width:0"><b>Clothing</b> <small>${own.length}/${GEAR_SLOTS}</small><div class="grid" style="margin-top:4px">${tiles}</div></div></div><div id="pick">${panel}</div>`;
 }
 function renderStats(){
- $('cap').textContent=`XP to spend: ${xpText(P.xp||0)}. 1 XP = 1 level, spend as little as 0.1.`;
- $('items').innerHTML=gearView()+STATS.map(([k,name,how,now])=>{const l=skill(k),can=(P.xp||0)>0&&l<MAXLV;
+ $('cap').textContent=`XP to spend: ${xpText(P.xp||0)}. 1 XP = 1 level, you need at least 1.`;
+ $('items').innerHTML=gearView()+STATS.map(([k,name,how,now])=>{const l=skill(k),can=(P.xp||0)>=10&&l<MAXLV;
   return`<div class="it"><div><b>${name}</b> level ${l.toFixed(1)}/${MAXLV}<progress max="${MAXLV}" value="${l}" style="display:block;width:100%"></progress><small>${now(l)}</small><small>${how}</small></div><span>${[[1,'+0.1'],[10,'+1']].map(([n,t])=>`<button data-a="up" data-n="${k}" data-v="${n}" style="min-width:52px${can?'':';opacity:.4'}" ${can?'':'disabled'}>${l<MAXLV?t:'Max'}</button>`).join('')}</span></div>`}).join('')
   +'<p><small>Earn XP by finishing tasks on your phone.</small></p>';
 }
@@ -1225,7 +1233,7 @@ DEF.pickaxe=['Pickaxe','melee','Mines rocks and boulders',20,.7,1.4,[[3,7,20,3,W
 for(const[id,[n,t,need]]of Object.entries(BUILD)){DEF[id]=[n,'build',t==29?'Aim to place. Hurts zombies and wild wolves. Break with an axe':t==28?'Smelts rocks into iron':'Hold aim and walk a line, release to build',0,0,0,[[8,3,16,11,t==24||t==25?L:t>25?W:G],[t==28?13:8,8,t==28?6:16,2,t==28?Y:K]]];RECIPES.push(['Gear',id,need])}
 let trail=null,tapDraw=false,fzk=null,nameTag,PNAME='';try{PNAME=localStorage.getItem('pname')||''}catch(e){}
 function mine([x,y]){const k=y*N+x,t=map[y][x],axe=P.melee=='axe',need=t==21?6:t==24?8:t==27?(axe?3:5):3;chops[k]=(chops[k]||0)+1;P.face=Math.atan2(x+.5-P.x,y+.5-P.y);beep(320,.08);netNoise(P.x,P.y,8);
- if(chops[k]<need)return pop(`Mine ${chops[k]}/${need}`);delete chops[k];
+ if(chops[k]<need)return pop(`Mine ${chops[k]}/${need}`);delete chops[k];once('mine'+t,1,'first time mined');
  if(t<22)addMat('rock',t==21?5:2);else{const id=Object.keys(BUILD).find(i=>BUILD[i][1]==t);if(!give(id))return say('Bag full');delete smelt[k]}
  map[y][x]=0;ver++;baseMap=null}
 function fz(a){const k=fzk,f=smelt[k]||={r:0,f:0,o:0,t:0};
@@ -1253,7 +1261,7 @@ function farmUse(id){
  if(!t)return say(id=='hoe'?'You can only till soil':'Seeds need empty farmland');
  const[x,y]=t,k=y*N+x;
  if(id=='hoe'){farm[k]={};veg[y][x]='';baseMap=null;say('Soil tilled')}
- else{farm[k]={c:id,at:stamp()+24+Math.random()*24};remove(P.hand);say(CROPS[id][0]+' planted')}
+ else{once('plant'+id,1,'first planting');farm[k]={c:id,at:stamp()+24+Math.random()*24};remove(P.hand);say(CROPS[id][0]+' planted')}
  ver++;beep(240,.1);
 }
 function fertilize(dir){
@@ -1266,10 +1274,10 @@ function fertilize(dir){
 }
 function harvest(k){
  const f=farm[k];if(!f||!ripe(f))return;const[n,food]=CROPS[f.c];
- if(!(fits(food)&&fits(f.c))||(stacks().length+!P.bag.includes(food)+!P.bag.includes(f.c)>cap()))return say('Bag full');
+ if(!(fits(food)&&fits(f.c))||(stacks().length+(count(food)%64>60||!count(food))+(count(f.c)%64>62||!count(f.c))>cap()))return say('Bag full');
  for(let i=1+(Math.random()*3|0)+(f.b?1+(Math.random()*2|0):0);i--;)give(food);
  for(let i=1+(Math.random()*2|0);i--;)give(f.c);
- farm[k]={};ver++;beep(660,.12);say(n+' harvested');
+ once('harv'+food,2,'first harvest');farm[k]={};ver++;beep(660,.12);say(n+' harvested');
 }
 const farmG=new THREE.Group(),farmBox=new THREE.BoxGeometry(1,1,1),mats_={};let farmSig='';
 function drawFarm(){
@@ -1289,7 +1297,11 @@ function cast(dir){
 }
 const KINDS={wolf:{icon:'🐺',food:'bone',hp:80,col:'#777b80',size:1,speed:3.2},cat:{icon:'🐱',food:'fish',hp:40,col:'#d98a3a',size:.6,speed:3}};
 const pets=()=>P.pets||={},petD=a=>Math.hypot(a.x-P.x,a.y-P.y);
-let spawnT=5;const petM={};
+let spawnT=5;
+const hurtPet=()=>Object.entries(pets()).find(([k,a])=>a.tamed&&a.hp>0&&petD(a)<=1.8);
+setInterval(()=>{const b=$('hp_');if(b)b.hidden=!(playing&&hurtPet())},300);
+setTimeout(()=>$('hp_').onpointerdown=e=>{e.preventDefault();const p=hurtPet();if(!p)return;const[k,a]=p,i=P.bag.indexOf('c3');if(a.hp>=KINDS[k].hp)return say('Your '+k+' is already healthy');if(i<0)return say('You need a bandage');a.hp=Math.min(KINDS[k].hp,a.hp+30);remove(i);beep(600,.1);say('Your '+k+' feels better')});
+const petM={};
 const hud=document.createElement('div');hud.style.cssText='position:fixed;left:calc(var(--l) + 211px);top:calc(var(--t) + 22px);z-index:1;display:flex;gap:5px;color:#fff;font:700 9px system-ui;text-shadow:0 1px 2px #000;pointer-events:none';document.body.append(hud);
 const callB=document.createElement('button');callB.className='b';callB.textContent='Call';callB.id='callb';document.body.append(callB);
 callB.onpointerdown=()=>{let n=0;for(const a of Object.values(pets()))if(a.tamed){a.call=8;n++}say(n?'Here!':'You have no pets yet');beep(900,.15)};
@@ -1650,7 +1662,7 @@ function renderBag(){
  const equipped=id=>{const k=DEF[id][1];return k=='clothes'?worn().includes(id):k=='helmet'?P.helm===id:k=='pack'?P.pack===id:k=='armor'?P.armor===id:inHand()===id};
  const tile=(key,name,n,eq)=>`<button class="tile${eq?' eq':''}${key===picked?' sel':''}"${own.includes(key)&&DEF[key][1]!='pack'?` data-drag="${key}"`:''} data-a="pick" data-n="${key}" aria-label="${name}, ${n}">${pic(key)}<span>${name}</span><b>x${n}</b></button>`;
  const own=stacks(),mats=Object.keys(MATS).filter(m=>P.mats[m]),ammo=Object.keys(AMMO).filter(a=>P.ammo[a]);
- const items=own.map((id,i)=>tile(id,DEF[id][0],qty(id),equipped(id)&&own.indexOf(id)==i)).join(''),empty='<div class="tile none"></div>'.repeat(Math.max(0,cap()-own.length));
+ const items=own.map((id,i)=>tile(id,DEF[id][0],solo(id)?1:Math.min(64,count(id)-64*own.slice(0,i).filter(x=>x===id).length),equipped(id)&&own.indexOf(id)==i)).join(''),empty='<div class="tile none"></div>'.repeat(Math.max(0,cap()-own.length));
  const extra=mats.map(m=>tile(m,MATS[m],P.mats[m])).join('')+ammo.map(a=>tile(a,AMMO[a],P.ammo[a])).join('');
  let panel='<p>Tap something to use it or craft with it.</p>';
  const id=picked,row=(name,info,btns)=>`<div class="it">${pic(id)}<div>${name}<small>${info}</small></div>${btns}</div>`;
@@ -1744,7 +1756,7 @@ let view='daily';
 const current=()=>QUESTS.map((q,i)=>i).filter(i=>!did('q'+i)&&(i<BASIC||(i-BASIC)%49==0||did('q'+(i-1))));
 function checkQuests(){
  if(P.hp<=0)return;
- const pay=(xp,text)=>{P.xp=(P.xp||0)+xp;pop('+'+xpText(xp)+' XP');say(text+' (+'+xpText(xp)+' XP)');beep(880,.15)};
+ const pay=(xp,text)=>{say(text);beep(880,.15)};
  QUESTS.forEach(([name,,goal,at,xp],i)=>{if(did('q'+i)||at()<goal)return;mark_('q'+i);pay(xp,'Objective complete: '+name)});
  const d=daily();DAILY.forEach(([name,,goal,at,xp],i)=>{if(d.done[i]||at()<goal)return;d.done[i]=1;pay(xp,'Task complete: '+name)});
  $('phonen').textContent=QUESTS.filter((q,i)=>did('q'+i)).length+'/'+QUESTS.length;
@@ -1779,7 +1791,9 @@ addEventListener('pointermove',e=>{if(!drag)return;if(!drag.el){if(Math.hypot(e.
 addEventListener('touchmove',e=>{if(drag&&drag.el)e.preventDefault()},{passive:false});
 addEventListener('contextmenu',e=>{if(e.target.closest('[data-drag]'))e.preventDefault()});
 const dragEnd=e=>{if(drag)clearTimeout(drag.wait);if(drag&&drag.el){drag.el.remove();const t=e.type=='pointerup'&&document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-slot]');
-  if(t){setSlot(+t.dataset.slot,drag.id);renderBag()}dragged=true;setTimeout(()=>dragged=false,50)}drag=null};
+  if(t){setSlot(+t.dataset.slot,drag.id);renderBag()}
+  else{const o=e.type=='pointerup'&&document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-drag]')?.dataset.drag,a=P.bag.indexOf(drag.id),b=P.bag.indexOf(o);
+   if(o&&a>=0&&b>=0&&a!=b){const h=inHand();[P.bag[a],P.bag[b]]=[P.bag[b],P.bag[a]];if(h)P.hand=P.bag.indexOf(h);renderBag()}}dragged=true;setTimeout(()=>dragged=false,50)}drag=null};
 addEventListener('dragstart',e=>e.preventDefault());addEventListener('pointerup',dragEnd);addEventListener('pointercancel',dragEnd);
 function renderBar(){
  const list=hot(),held=inHand();
@@ -1839,7 +1853,7 @@ function placeFire(n){
  const[fx,fy]=P.dir||[1,0],x=P.x+fx*.8,y=P.y+fy*.8;
  if(!free(x,y))return say('No room for a campfire here');
  if(!P.mats.lighter)P.mats.matches--;
- fires.push({x,y});remove(n);beep(200,.1);say('Campfire lit');
+ fires.push({x,y});once('placefire',1,'first campfire');remove(n);beep(200,.1);say('Campfire lit');
 }
 function drawFires(t){
  for(const f of fires){
@@ -1870,7 +1884,7 @@ function chop([x,y]){
  const k=y*N+x,big=veg[y][x]=='oak';chops[k]=(chops[k]||0)+1;P.face=Math.atan2(x+.5-P.x,y+.5-P.y);beep(170,.1);
  netNoise(P.x,P.y,8);for(const z of Z)if(Math.hypot(z.x-x,z.y-y)<8){z.tx=P.x;z.ty=P.y;z.alert=1}
  const need=big?5:3;if(chops[k]<need)return pop(`Chop ${chops[k]}/${need}`);
- mark_('chop');map[y][x]=0;veg[y][x]='';delete chops[k];ver++;baseMap=null;
+ mark_('chop');once('chop',1,'first tree');map[y][x]=0;veg[y][x]='';delete chops[k];ver++;baseMap=null;
  const n=big?4:2;P.mats.logs=(P.mats.logs||0)+n;pop(`+${n} Logs`);say('Timber!');
 }
 const occupied=(x,y)=>[P,...Z].some(o=>Math.abs(o.x-x-.5)<.7&&Math.abs(o.y-y-.5)<.7);
@@ -1920,7 +1934,7 @@ function mark_miss(z){
  document.body.append(e);setTimeout(()=>e.remove(),700);
 }
 function hurt(z,dmg){if(guest()&&!z.remote)tx({t:'hit',id:z.id,dmg});const alive=z.hp>0;dmg/=Zm().tough;dmg*=1-(z.def||0);splat(z.x,z.y,z.hp<=dmg?30:12);
- if(z.hp>0&&z.hp<=dmg){const a=z.x-P.x,b=z.y-P.y,l=Math.hypot(a,b)||1;z.blow={dx:a/l,dz:b/l,s:P.car?5.5:Math.min(4.5,1.6+dmg/28),up:P.car?2.8:.3};z.yaw=Math.atan2(-a,-b)}z.eat=0;z.hp-=dmg;z.hit=.35;z.alert=1;z.tx=P.x;z.ty=P.y;if(z.hp<=0&&alive){P.kills++;z.died=stamp();corpses.push(z);if(hosting())net.dead.push(z.id)}
+ if(z.hp>0&&z.hp<=dmg){const a=z.x-P.x,b=z.y-P.y,l=Math.hypot(a,b)||1;z.blow={dx:a/l,dz:b/l,s:P.car?5.5:Math.min(4.5,1.6+dmg/28),up:P.car?2.8:.3};z.yaw=Math.atan2(-a,-b)}z.eat=0;z.hp-=dmg;z.hit=.35;z.alert=1;z.tx=P.x;z.ty=P.y;if(z.hp<=0&&alive){P.kills++;once(isNight()?'runner':'kill',isNight()?10:5,isNight()?'first night runner':'first zombie');z.died=stamp();corpses.push(z);if(hosting())net.dead.push(z.id)}
  mark_hit(z,dmg);const now=performance.now();
  if(now-hitAt>90){hitAt=now;beep(55+Math.random()*25,.05);voice(z,z.hp<=0?'die':'hurt')}}
 const stamp=()=>P.day*24+time;
@@ -2029,7 +2043,7 @@ function sleep(){
  if(Z.some(z=>Math.hypot(z.x-P.x,z.y-P.y)<7&&sees(P,z)))return say('Too dangerous to sleep. A zombie is close.');
  if(net)return goBed();
  if(P.need<1)return say(saveGame()?'Game saved. You are not tired yet.':'You are not tired yet. Saved until this tab closes.');
- rest(Math.max(2,Math.min(4,Math.ceil(P.need))));
+ rest(5);
 }
 function rest(n){
  if(!guest()){rot(n);if(time+n>=24)P.day++;time=(time+n)%24;P.wt-=n;if(P.wt<=0){P.wx=nextWeather();P.wt=rand([4,6,8,10,12])}}
@@ -2114,7 +2128,7 @@ function search(){
   const found=floor!==undefined||lucky();
   const id=typeof floor=='string'?floor:!found?null:rollLoot(floor??drops[k]??-1)||(floor===undefined?rand(POOL[rand(['food','med','misc'])]):null);
   if(t==11&&floor===undefined&&['wardrobe','medcab'].includes(furn[k])&&Math.random()<.12)give('rod');
-  if(found)extras();if(t==2)map[y][x]=3;if(t==11&&floor===undefined)done[k]=1;delete items[k];P.loot++;ver++;beep(660,.12);lootNade();
+  if(found)extras();if(t==2)map[y][x]=3;if(t==11&&floor===undefined)done[k]=1;delete items[k];once('loot'+t,1,'new furniture searched');P.loot++;ver++;beep(660,.12);lootNade();
   if(found&&t==11&&floor===undefined&&Math.random()<.3){const g=rand(['cup','cup','bottle','bottle','shard']);P.mats[g]=(P.mats[g]||0)+1;pop('+1 '+MATS[g],g)}
   if(found&&floor===undefined&&Math.random()<.75){findMat();if(!id)return say(where+'found a crafting material')}
   if(!id)return say(where+'nothing useful');
@@ -2219,6 +2233,7 @@ function update(dt){
  if(P.hp<=0){if(net){const h=dt*24/(opt.day*60);if(time+h>=24)P.day++;time=(time+h)%24;zombieStep(dt)}return}
  const moved=Math.hypot(P.x-(P.lx??P.x),P.y-(P.ly??P.y));P.lx=P.x;P.ly=P.y;
  if(moved>0&&moved<1){if(P.car)mark_('drive',moved);else{mark_('walk',moved);if(sneak)mark_('sneak',moved);else if(run&&P.st>1)mark_('run',moved)}}
+ if(moved<.001&&(sneak||nearFire()))P.focus=Math.min(100,(P.focus??100)+(5+(nearFire()?1:0))*dt);if(nearFire())P.hp=Math.min(maxHp(),P.hp+dt);
  const h=dt*24/(opt.day*60),was=weather();rot(h);if(time+h>=24)P.day++;time=(time+h)%24;P.wt-=h;if(P.wt<=0){P.wx=nextWeather();P.wt=rand([4,6,8,10,12])}
  const W=WX[weather()];if(was!=weather())say('Weather: '+W[0]);cool-=dt;swing-=dt;if(!guest())spikeStep(dt);msgT-=dt;stepSearch(dt);shoot(dt);bowStep(dt);arrowStep(dt);nadeStep(dt);if(aim&&!P.car&&swingable())attack(aimDir());
  let sx=jx+(keys.d?1:0)-(keys.a?1:0),sy=jy+(keys.s?1:0)-(keys.w?1:0);
@@ -2229,7 +2244,7 @@ function update(dt){
  if(P.car)drive(dt,wx,wy,l,m);else if(l>.1&&!leap&&!(sitK>0)&&!climbWindow(wx,wy,l)){const on=map[P.y|0][P.x|0],v=(sneak?1.4:fast?4.2:2.6)*(on==9||on==10?.35:on==12?.7:1)*m*W[4]*(aim&&P.gun&&!swingable()?.75+.17*skill('focus')/MAXLV:1)*dt/l;move(P,wx*v,wy*v);if(on!=9&&map[P.y|0][P.x|0]==9){P.hp-=5;injure('Cut',rand(['Left leg','Right leg']));say('Cut by broken glass: -5 health')}}
  if(P.boost>0){P.boost-=dt;P.st=maxSt()}if(P.regen>0){P.regen-=dt;P.hp=Math.min(maxHp(),P.hp+2*dt)}
  const tired=P.need>=2;P.need=Math.min(4,P.need+D().surv*h*(fast||cool>0?4:2)/24);if(!tired&&P.need>=2)say('You are tired. Sleep in a bed, mattress or camping bag.');
- P.st=Math.max(0,Math.min(maxSt(),P.st+(fast?-18*D().surv:tired?(P.st>15?-3*D().surv:0):9)*dt));
+ P.st=Math.max(0,Math.min(maxSt(),P.st+(fast?-2:tired?(P.st>15?-1:0):moved<.001?5+(nearFire()?1:0):2)*dt));
  P.focus=Math.max(0,(P.focus??100)-.12*D().surv*dt);if(fires.some(f=>Math.hypot(f.x-P.x,f.y-P.y)<2.5))P.hp=Math.min(maxHp(),P.hp+dt);P.food=Math.max(0,P.food-.25*D().surv*(P.focus<25?2.5:1)*dt);if(!P.food)P.hp-=1.5*D().surv*dt;
  if(level()>diffLevel)say('The zombies are getting stronger.');diffLevel=level();
  const noise=P.car?(P.car.in&&l>.1?12:0):l<=.1||sneak?0:fast?9:4,night=isNight();
@@ -2844,7 +2859,7 @@ function heldModel(id){
  else if(id=='bat'){b(dark,.05,.05,.18,0,0,.05);b(wood,.11,.11,.5,0,0,.39)}
  else if(id=='spear'){b(wood,.04,.04,1.3,0,0,.3);b(steel,.03,.1,.24,0,0,1.05)}
  else if(id=='pickaxe'){b(wood,.05,.05,.65,0,0,.22);b(G,.04,.42,.07,0,0,.52)}
- else if(id=='axe'){b(wood,.05,.05,.65,0,0,.22);b(steel,.04,.24,.16,0,.07,.5)}
+ else if(id=='axe'){b(wood,.05,.05,.65,0,0,.22);b(steel,.04,.24,.16,0,-.07,.5)}
  else b(id=='camp'?0x4d6b3a:id=='chest'?wood:id=='c0'||id=='c3'?0xe8e4da:0xb0813a,.16,.16,.16,0,-.05,.04);
  return g;
 }
@@ -2881,18 +2896,7 @@ function miniMap(){
  mx.setTransform(1,0,0,1,0,0);mx.clearRect(0,0,600,600);
  mx.setTransform(.75/SC,.75/SC,-.75/SC,.75/SC,300,0); // turned 45 degrees to match the camera
  mx.drawImage(base,0,0);mx.drawImage(fog,0,0);
- for(const[blind,col]of[[true,'#ff3b30'],[false,'#b6ff3d']]){const rad=(big?2:5)*SC;mx.fillStyle=col;mx.beginPath();for(const z of Z)if(z.hp>0&&!!z.blind==blind&&known(z.x,z.y)){mx.moveTo(z.x+rad,z.y);mx.arc(z.x,z.y,rad,0,7)}mx.fill()}
- mx.save();mx.setTransform(1,0,0,1,0,0);
- for(const q of sites){if(!q.sign)continue;const X=300+.75/SC*(q.sign[0]-q.sign[1]),Y=.75/SC*(q.sign[0]+q.sign[1]-10),h=big?8:13;
-  mx.fillStyle=q.name=='Hospital'?'#ff4d4d':q.name=='City mall'?'#ffd24a':'#2fd6c3';mx.strokeStyle='#000';mx.lineWidth=3;mx.fillRect(X-h,Y-h,h*2,h*2);mx.strokeRect(X-h,Y-h,h*2,h*2);
-}
- if(big){mx.font='bold 17px system-ui';mx.textAlign='left';mx.lineWidth=4;sites.filter(q=>q.sign).forEach((q,i)=>{const t=q.name;mx.fillStyle=q.name=='Hospital'?'#ff4d4d':q.name=='City mall'?'#ffd24a':'#2fd6c3';mx.strokeText(t,14,28+i*24);mx.fillText(t,14,28+i*24)})}
- for(const a of airs){const X=300+.75/SC*(a.x-a.y),Y=.75/SC*(a.x+a.y),r=big?11:17;mx.beginPath();mx.moveTo(X,Y-r);mx.lineTo(X+r,Y);mx.lineTo(X,Y+r);mx.lineTo(X-r,Y);mx.closePath();mx.fillStyle='#ff8a2a';mx.strokeStyle='#fff';mx.lineWidth=4;mx.fill();mx.stroke()}
- mx.restore();
- if(P.grave)dot({x:P.grave.x,y:P.grave.y%OFF},(big?5:10)*SC,'#ffd24a');
  const me={x:P.x,y:P.y%OFF};dot(me,(big?6:11)*SC,'#000');dot(me,(big?4:8)*SC,'#fff');
- if(big){mx.setTransform(1,0,0,1,0,0);mx.font='bold 17px system-ui';mx.textAlign='center';mx.lineWidth=4;mx.strokeStyle='#000';mx.fillStyle='#ffd24a';
-  for(const q of sites){const x=(q.x0+q.x1)/2,y=(q.y0+q.y1)/2;if(q.sign||!known(x,y))continue;const X=300+.75/SC*(x-y),Y=.75/SC*(x+y);mx.strokeText(q.name,X,Y);mx.fillText(q.name,X,Y)}}
 }
 // hour, sky light, sun light, background, sky strength, sun strength
 const NIGHT=[0x7d8fd0,0x8fa6ff,0x141c30,.36,.14],RISE=[0xffc4a8,0xff9a55,0x8a5a55,.6,.6],NOON=[0xffffff,0xfff2d0,0x3c4630,.75,.65],DUSK=[0xffb58a,0xff6a30,0x6e3f3a,.55,.55];
@@ -3346,7 +3350,7 @@ function checkBeds(){
  const n=Math.max(2,Math.min(4,Math.ceil(Math.max(P.need,...others.map(([,p])=>p.bed)))));
  net.waiting=new Set(others.map(([i])=>i));net.bed=null;
  for(const[,p]of others){delete p.bed;tx({t:'wake',n},p.conn)}
- rest(n);
+ rest(5);
 }
 function saveCoop(){
  net.waiting=null;const ok=saveGame(),text=ok?'Co-op game saved.':'Co-op game saved until the host closes this tab.';
@@ -3462,9 +3466,9 @@ window.DC_OK=1;
 <script>
 // ---- in-game updater ----
 (()=>{
- const BUILD=40.31,BASE='https://arcipekyle79-bit.github.io/dead-county/';
+ const BUILD=40.41,BASE='https://arcipekyle79-bit.github.io/dead-county/';
  if(window.DC_OK)try{localStorage.removeItem('dc_try')}catch(e){}
- const tag=document.createElement('div');tag.textContent='Version 40.3.1';tag.style.cssText='position:fixed;right:calc(env(safe-area-inset-right,0px) + 16px);bottom:8px;margin:0;font:600 13px system-ui;text-shadow:0 1px 3px #000';document.getElementById('menu').append(tag);
+ const tag=document.createElement('div');tag.textContent='Version 4.4.1';tag.style.cssText='position:fixed;right:calc(env(safe-area-inset-right,0px) + 16px);bottom:8px;margin:0;font:600 13px system-ui;text-shadow:0 1px 3px #000';document.getElementById('menu').append(tag);
  let busy=false,later=0;
  const get=async f=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),60000);try{const r=await fetch(BASE+f+'?t='+Date.now(),{cache:'no-store',signal:c.signal});if(!r.ok)throw Error(r.status);return await r.text()}finally{clearTimeout(t)}};
  const inMenu=()=>!playing&&!loading&&!document.getElementById('menu').hidden;
