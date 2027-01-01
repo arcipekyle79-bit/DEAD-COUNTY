@@ -752,7 +752,7 @@ function build_(r){
  Z.forEach((z,i)=>{if(i%9==1||z===byDist[0]||z===byDist[1]){z.eat=1;z.meal={x:z.x+.6,y:z.y};meals.push(z.meal)}});
  addUpstairs(r);
  furnishExtra(rng(seed+909));
- spawnCars();Object.assign(P,{mats:{cloth:2},need:0,day:1,wx:0,wt:12,mag:{pistol:12},drop:{},gas:0,car:null,bag:['pistol','knife','c3','c4','axe','pickaxe'],hand:0,gun:'pistol',melee:null,pack:null,ammo:{a1:45,a2:0,a3:0,a4:0,a5:0,a6:0}});time=6;airs=[];airNext=stamp()+1.5+Math.random()*1.5;say('The mall, hospital and Sebenleben store are close by. Tap the map (top left) to find them.');
+ spawnCars();Object.assign(P,{mats:{cloth:2},need:0,day:1,wx:0,wt:12,mag:{pistol:12},drop:{},gas:0,car:null,bag:['pistol','c3','c4','axe','pickaxe'],hand:0,gun:'pistol',melee:null,pack:null,ammo:{a1:45,a2:0,a3:0,a4:0,a5:0,a6:0}});time=6;airs=[];airNext=stamp()+1.5+Math.random()*1.5;say('The mall, hospital and Sebenleben store are close by. Tap the map (top left) to find them.');
 }
 const MAG={1:12,2:30,3:60,4:10,5:5,6:0};
 // name, body, roof, width, length, height, cab length, cab position, extra
@@ -894,7 +894,7 @@ function target(){
   const t=map[y]?.[x],k=y*N+x;
   if(hid[y]?.[x]!==h||!(dropped[k]||t==2||t==15||(t==11&&(/sink/.test(furn[k])||!done[k]&&FURN[furn[k]][1]&&!NOLOOT.includes(furn[k])))||items[k]!==undefined))continue;
   const b=(!dropped[k]&&body(x,y))||[x+.35,y+.35,x+.65,y+.65],d=Math.hypot(Math.max(b[0]-P.x,0,P.x-b[2]),Math.max(b[1]-P.y,0,P.y-b[3]));
-  if(d<bd&&sees(P,{x:(b[0]+b[2])/2,y:(b[1]+b[3])/2})){bd=d;best={x,y,k,t,box:b,drop:!!dropped[k],name:dropped[k]?DEF[dropped[k].at(-1)][0]:t==11?FURN[furn[k]][0]:t==2?'Crate':t==15?'Chest':'Item'}}
+  if(d<bd&&sees(P,{x:(b[0]+b[2])/2,y:(b[1]+b[3])/2})){bd=d;best={x,y,k,t,box:b,drop:!!dropped[k],name:dropped[k]?entName(dropped[k].at(-1)):t==11?FURN[furn[k]][0]:t==2?'Crate':t==15?'Chest':'Item'}}
  }
  for(const c of corpses){
   if(c.looted||c.rot>=1||hid[c.y|0][c.x|0]!==h)continue;
@@ -1104,7 +1104,8 @@ const MIMG={
  a6:[[5,4,19,2,W],[24,3,4,4,'#bfe4ff'],[3,3,4,4,R],[5,10,19,2,W],[24,9,4,4,'#bfe4ff'],[3,9,4,4,R]],
  logs:[[5,3,22,5,W],[5,9,22,5,'#6e4526'],[24,3,3,5,'#d2a86e'],[24,9,3,5,'#d2a86e']]};
 const pic=id=>`<img class="ic" src="${icon(id)}" alt="">`;
-const count=id=>P.bag.filter(x=>x===id).length,solo=id=>DEF[id][1]=='melee'||['camp','c9','rod','smg','ar','lmg','dmr','sniper','bow','crossbow'].includes(id),qty=id=>solo(id)?1:count(id),stacks=()=>P.bag.filter((id,i)=>!isWear(id)&&(solo(id)||P.bag.slice(0,i).filter(x=>x===id).length%64==0)),fits=id=>isWear(id)?worngear().length<GEAR_SLOTS:(!solo(id)&&count(id)%64!=0)||stacks().length<cap();
+const count=id=>P.bag.filter(x=>x===id).length,solo=id=>DEF[id][1]=='melee'||['camp','c9','rod','smg','ar','lmg','dmr','sniper','bow','crossbow'].includes(id),qty=id=>solo(id)?1:count(id),stacks=()=>P.bag.filter((id,i)=>!isWear(id)&&(solo(id)||P.bag.slice(0,i).filter(x=>x===id).length%64==0)),fits=id=>isWear(id)?worngear().length<GEAR_SLOTS:(!solo(id)&&count(id)%64!=0)||used()<cap();
+const STACK_MAX={logs:16,stick:64,rock:64,ore:64,iron:64},matStacks=(m,n)=>Math.ceil((n||0)/STACK_MAX[m]),used=()=>stacks().length+Object.keys(STACK_MAX).reduce((s,m)=>s+matStacks(m,P.mats[m]),0);
 const GEAR_SLOTS=35,isWear=id=>['clothes','helmet','armor'].includes(DEF[id]?.[1]),worngear=()=>P.bag.filter(isWear),isOn=id=>worn().includes(id)||P.helm===id||P.armor===id,fullMsg=id=>isWear(id)?'Clothing tiles full. Drop something in the Stats tab.':'Bag full. Drop something or find a bigger backpack.';
 const canCraft=need=>Object.entries(need).every(([m,n])=>have(m)>=n);
 function findMat(){const m=rand(Object.keys(MATS).filter(k=>k!='plank'&&k!='lighter'&&k!='matches'&&k!='paper'&&k!='rock'&&k!='iron'&&k!='fur'));P.mats[m]=(P.mats[m]||0)+1;pop('+1 '+MATS[m]+' (x'+P.mats[m]+')',m)}
@@ -1128,9 +1129,24 @@ function recipeRow(i){
  const[,id,need,n=1]=RECIPES[i];
  return`<div class="it">${pic(id)}<div>${made(id)}${n>1?' x'+n:''}<small>${DEF[id]?DEF[id][2]:''}</small><small>${Object.entries(need).map(([m,n])=>`${pic(m)}${made(m)} ${Math.min(n,have(m))}/${n}`).join(' ')}</small></div><button data-n="${i}" data-a="craft" ${canCraft(need)?'':'disabled style="opacity:.4"'}>Craft</button></div>`;
 }
+let craftGroup='Meds';
+const TABS=['Meds','Food','Gear','Materials','Weapons'],tabBar=(cur,a)=>'<div style="display:flex;gap:4px">'+TABS.map(g=>`<button data-a="${a}" data-n="${g}" aria-pressed="${g==cur}" style="flex:1;min-width:0;padding:8px 0;font-size:12px;${g==cur?'outline:2px solid #e8c766':'opacity:.7'}">${g=='Materials'?'Material':g=='Weapons'?'Weapon':g}</button>`).join('')+'</div>';
+const groupOf=id=>{if(AMMO[id])return'Weapons';if(!DEF[id])return'Materials';const k=DEF[id][1];if(STARTER.includes(id))return'Gear';if(['gun','melee','grenade'].includes(k))return'Weapons';if(['c0','c3','c8','p1','p2'].includes(id))return'Meds';const r=RECIPES.find(r=>r[1]==id);return r?r[0]:k=='use'?'Food':'Gear'};
+let bagTab='Meds';
+const entName=e=>e[0]=='*'?(MATS[e.split('*')[1]]||AMMO[e.split('*')[1]]):DEF[e][0];
+function askDrop(name,max,done){
+ $('dropq')?.remove();const el=document.createElement('div');el.id='dropq';el.style.cssText='position:fixed;inset:0;z-index:70;display:grid;place-items:center;background:#000a';
+ el.innerHTML=`<div style="width:min(300px,90vw);background:#222428;color:#fff;border:2px solid #9a8a5a;padding:14px;text-align:center"><p>Drop ${name}</p><p><b>1</b> of ${max}</p><input type="range" min="1" max="${max}" value="1" style="width:100%"><button class="m">Drop</button><button class="m">Cancel</button></div>`;
+ const r=el.querySelector('input'),[ok,no]=el.querySelectorAll('button');r.oninput=()=>el.querySelector('b').textContent=r.value;no.onclick=()=>el.remove();ok.onclick=()=>{el.remove();done(+r.value)};document.body.append(el)}
+const feet=()=>{const k=(P.y|0)*N+(P.x|0);return dropped[k]||(dropped[k]=[])};
+function dropItem(id,q){
+ let left=q,done=0;
+ while(left-->0){const n=P.bag.lastIndexOf(id);if(n<0||STARTER.includes(id)||(id===P.pack&&count(id)==1&&used()-1>BASE_SLOTS))break;if(DEF[id][1]=='gun')P.drop[id]=(P.drop[id]||0)+1;remove(n);feet().push(id);done++}
+ if(done){ver++;say(done+' '+DEF[id][0]+' dropped. Tap Search to pick it up.')}renderBag()}
+function dropStock(m,q){const bag=AMMO[m]?P.ammo:P.mats;q=Math.min(q,bag[m]||0);if(q){bag[m]-=q;feet().push('*'+m+'*'+q);ver++;say(q+' '+(MATS[m]||AMMO[m])+' dropped. Tap Search to pick it up.')}renderBag()}
 function renderCraft(){
- $('cap').textContent=`${stacks().length} of ${cap()} slots used`;
- $('items').innerHTML=['Meds','Food','Gear','Materials','Weapons'].map(g=>`<h3>${g}</h3>`+RECIPES.map((r,i)=>r[0]==g?recipeRow(i):'').join('')).join('');
+ $('cap').textContent=`${used()} of ${cap()} slots used`;
+ $('items').innerHTML=tabBar(craftGroup,'ctab')+RECIPES.map((r,i)=>r[0]==craftGroup?recipeRow(i):'').join('');
 }
 $('tabI').onclick=()=>{craftTab=false;renderBag()};$('tabC').onclick=()=>{craftTab=true;renderBag()};$('tabS').onclick=()=>{craftTab='stats';renderBag()};
 
@@ -1275,7 +1291,7 @@ function fertilize(dir){
 }
 function harvest(k){
  const f=farm[k];if(!f||!ripe(f))return;const[n,food]=CROPS[f.c];
- if(!(fits(food)&&fits(f.c))||(stacks().length+(count(food)%64>60||!count(food))+(count(f.c)%64>62||!count(f.c))>cap()))return say('Bag full');
+ if(!(fits(food)&&fits(f.c))||(used()+(count(food)%64>59||count(food)%64==0)+(count(f.c)%64>62||count(f.c)%64==0)>cap()))return say('Bag full');
  for(let i=1+(Math.random()*3|0)+(f.b?1+(Math.random()*2|0):0);i--;)give(food);
  for(let i=1+(Math.random()*2|0);i--;)give(f.c);
  once('harv'+food,2,'first harvest');farm[k]={};ver++;beep(660,.12);say(n+' harvested');
@@ -1620,6 +1636,7 @@ function stone(dt){
  $('menu').append(b)}
 // ---- What's new: add the newest release at the top of this list ----
 const NEWS=[
+ ['4.4.5',['Logs stack to 16; sticks, stone, iron ore and iron stack to 64. Each stack uses a slot.','Crafting and backpack have tabs: Meds, Food, Gear, Material, Weapon.','Choose how many to drop with a slider.','The Nightfang knife is now loot: 20% chance when you first search a container.','Fixed: starter tools could be stored in a chest.','Fixed: harvesting could overfill the backpack.']],
  ['4.4.4',['Chopped trees leave a stump and regrow in 5 days.','Mined rocks and rubble leave crumbs and regrow in 4 days.','15% chance of an apple from a tree. New apple pie: 1 flour and 1 apple.','Mining gives stone and iron ore. Smelt ore into iron for iron walls and fences.','Killed zombies return elsewhere after the body is gone.','5% more rocks and rubble.']],
  ['4.4.3',['Fixed the freeze after chopping a tree or mining stone and rubble.','Chopping, mining and building no longer reset your explored map.']],
  ['4.4.2',['“What’s new?” now shows the latest updates.']],
@@ -1673,22 +1690,23 @@ function renderBag(){
  for(const[id,v]of[['tabI',false],['tabC',true],['tabS','stats']])$(id).setAttribute('aria-pressed',craftTab===v);
  if(craftTab=='stats')return renderStats();
  if(craftTab)return renderCraft();
- $('cap').textContent=`${stacks().length} of ${cap()} slots used. Backpack: ${P.pack?DEF[P.pack][0]:'none'}`;
+ $('cap').textContent=`${used()} of ${cap()} slots used. Backpack: ${P.pack?DEF[P.pack][0]:'none'}`;
  const equipped=id=>{const k=DEF[id][1];return k=='clothes'?worn().includes(id):k=='helmet'?P.helm===id:k=='pack'?P.pack===id:k=='armor'?P.armor===id:inHand()===id};
  const tile=(key,name,n,eq)=>`<button class="tile${eq?' eq':''}${key===picked?' sel':''}"${own.includes(key)&&DEF[key][1]!='pack'?` data-drag="${key}"`:''} data-a="pick" data-n="${key}" aria-label="${name}, ${n}">${pic(key)}<span>${name}</span><b>x${n}</b></button>`;
  const own=stacks(),mats=Object.keys(MATS).filter(m=>P.mats[m]),ammo=Object.keys(AMMO).filter(a=>P.ammo[a]);
- const items=own.map((id,i)=>tile(id,DEF[id][0],solo(id)?1:Math.min(64,count(id)-64*own.slice(0,i).filter(x=>x===id).length),equipped(id)&&own.indexOf(id)==i)).join(''),empty='<div class="tile none"></div>'.repeat(Math.max(0,cap()-own.length));
- const extra=mats.map(m=>tile(m,MATS[m],P.mats[m])).join('')+ammo.map(a=>tile(a,AMMO[a],P.ammo[a])).join('');
+ const items=own.map((id,i)=>groupOf(id)!=bagTab?'':tile(id,DEF[id][0],solo(id)?1:Math.min(64,count(id)-64*own.slice(0,i).filter(x=>x===id).length),equipped(id)&&own.indexOf(id)==i)).join(''),empty='<div class="tile none"></div>'.repeat(Math.max(0,cap()-own.length-Object.keys(STACK_MAX).reduce((s,m)=>s+matStacks(m,P.mats[m]),0)));
+ const matTiles=mats.filter(m=>groupOf(m)==bagTab).flatMap(m=>STACK_MAX[m]?Array.from({length:matStacks(m,P.mats[m])},(_,i)=>tile(m,MATS[m],Math.min(STACK_MAX[m],P.mats[m]-i*STACK_MAX[m]))):[tile(m,MATS[m],P.mats[m])]);
+ const extra=matTiles.join('')+ammo.filter(a=>groupOf(a)==bagTab).map(a=>tile(a,AMMO[a],P.ammo[a])).join('');
  let panel='<p>Tap something to use it or craft with it.</p>';
  const id=picked,row=(name,info,btns)=>`<div class="it">${pic(id)}<div>${name}<small>${info}</small></div>${btns}</div>`;
  if(own.includes(id)){const n=inHand()===id?P.hand:P.bag.indexOf(id),[name,kind,cl,lv,,range]=DEF[id];
   const info=kind=='gun'?`${cl}, level ${lv}, damage ${DEF[id][7]||DMG[lv]}, ${AMMO['a'+lv]}`:kind=='melee'?`${cl}, damage ${lv}, reach ${range}`:kind=='pack'?`${lv} slots`:cl;
   panel=row(name+' x'+qty(id),kind=='helmet'?info+'. Durability '+dur(id):info,`<button data-n="${n}" data-a="go">${equipped(id)?'Equipped':kind=='use'?'Use':kind=='bed'?'Sleep':kind=='place'?'Place':'Equip'}</button>${id=='fish'?`<button data-n="${n}" data-a="hold">Equip</button>`:''}${kind!='pack'&&kind!='armor'&&kind!='helmet'&&kind!='clothes'&&n?`<button data-n="${n}" data-a="first">To slot 1</button>`:''}${kind=='gun'&&P.mag[id]?`<button data-n="${n}" data-a="unload">Unload ${P.mag[id]}</button>`:''}${STARTER.includes(id)?'':`<button data-n="${n}" data-a="drop">Drop</button>`}`)}
  else if(mats.includes(id)){const used=RECIPES.map((r,i)=>r[2][id]?recipeRow(i):'').join('');
-  panel=row(MATS[id]+' x'+P.mats[id],id=='logs'?'For crafting and barricades':used?'Craft with it:':'No recipe uses this yet','')+used}
- else if(ammo.includes(id))panel=row(AMMO[id]+' x'+P.ammo[id],'Used by: '+Object.keys(DEF).filter(k=>DEF[k][1]=='gun'&&'a'+DEF[k][3]==id).map(k=>pic(k)+DEF[k][0]).join(', '),'');
+  panel=row(MATS[id]+' x'+P.mats[id],id=='logs'?'For crafting and barricades':used?'Craft with it:':'No recipe uses this yet','<button data-a="dropmat">Drop</button>')+used}
+ else if(ammo.includes(id))panel=row(AMMO[id]+' x'+P.ammo[id],'Used by: '+Object.keys(DEF).filter(k=>DEF[k][1]=='gun'&&'a'+DEF[k][3]==id).map(k=>pic(k)+DEF[k][0]).join(', '),'<button data-a="dropmat">Drop</button>');
  const slots=hot().map((s,i)=>s?`<button class="tile" data-slot="${i}" data-drag="${s}" data-a="pick" data-n="${s}" aria-label="Slot ${i+1}: ${DEF[s][0]}">${pic(s)}<span>${i+1}</span></button>`:`<button class="tile" data-slot="${i}">${i+1}</button>`).join('');
- $('items').innerHTML=`<p>Hold an item, then drag it onto a slot.</p><div id="slots">${slots}</div><div id="grid">${items}${extra}${empty}</div><div id="pick">${panel}</div>`;
+ $('items').innerHTML=`<p>Hold an item, then drag it onto a slot.</p><div id="slots">${slots}</div>${tabBar(bagTab,'btab')}<div id="grid">${items}${extra}${empty}</div><div id="pick">${panel}</div>`;
 }
 // only one thing in hand at a time
 function hold(n){
@@ -1711,15 +1729,15 @@ const inHand=()=>P.hand==null?null:P.bag[P.hand];
 const verb=id=>id=='hoe'?'Till':CROPS[id]?'Plant':id=='rod'?'Fish':id=='bone'?'Give':id&&DEF[id][1]=='grenade'?'Throw':id=='bonemeal'?'Fertilize':id=='camp'?'Sleep':id=='chest'||id=='fire'?'Place':!id||DEF[id][1]=='gun'?'Shove':DEF[id][1]=='melee'?'Melee':DEF[id][1]=='build'?'Build':id=='c0'||id=='c3'?'Heal':id=='p1'||id=='p2'?'Use':id=='c8'||id=='c9'?'Drink':'Eat';
 function act(){if(P.hp<=0||leap)return;const id=inHand();if(petAct(id))return;if(id=='rod')cast();else if(id=='bone')say('Get close to a wolf first');else if(id=='hoe'||CROPS[id])farmUse(id);else if(id=='bonemeal')fertilize();else if(BUILD[id])tapDraw=!tapDraw;else if(id=='camp')sleep();else if(id=='chest'||id=='fire')placeChest(P.hand);else if(id&&DEF[id][1]=='grenade')say('Hold Aim, then release to throw');else if(id&&DEF[id][1]=='use')consume(P.hand);else attack()}
 $('items').onclick=e=>{
- const el=e.target.closest('button');if(!el||dragged)return;const d=el.dataset;if(!d.a)return;if(d.a=='up')return upgrade(d.n,+d.v);if(d.a=='treat'){consume(+d.n);return renderBag()}if(d.a=='first'){setSlot(0,P.bag[+d.n]);return renderBag()}if(d.a=='pick'){picked=d.n;return renderBag()}if(d.a=='take'||d.a=='store'||d.a=='pickup')return chestMove(d);if(d.a=='craft')return craft(+d.n);if(d.a=='hold'){hold(+d.n);return renderBag()}const n=+d.n,id=P.bag[n],kind=DEF[id][1];
+ const el=e.target.closest('button');if(!el||dragged)return;const d=el.dataset;if(!d.a)return;if(d.a=='up')return upgrade(d.n,+d.v);if(d.a=='treat'){consume(+d.n);return renderBag()}if(d.a=='first'){setSlot(0,P.bag[+d.n]);return renderBag()}if(d.a=='pick'){picked=d.n;return renderBag()}if(d.a=='take'||d.a=='store'||d.a=='pickup')return chestMove(d);if(d.a=='craft')return craft(+d.n);if(d.a=='ctab'){craftGroup=d.n;return renderBag()}if(d.a=='btab'){bagTab=d.n;picked=null;return renderBag()}if(d.a=='dropmat'){const m=picked;return askDrop(MATS[m]||AMMO[m],(AMMO[m]?P.ammo:P.mats)[m],q=>dropStock(m,q))}if(d.a=='hold'){hold(+d.n);return renderBag()}const n=+d.n,id=P.bag[n],kind=DEF[id][1];
  if(d.a=='unload'){P.ammo['a'+DEF[id][3]]+=P.mag[id]||0;P.mag[id]=0}
- else if(d.a=='drop'){if(STARTER.includes(id))return;if(id===P.pack&&count(id)==1&&stacks().length-1>BASE_SLOTS)return;if(kind=='gun')P.drop[id]=(P.drop[id]||0)+1;remove(n);const k=(P.y|0)*N+(P.x|0);(dropped[k]||(dropped[k]=[])).push(id);ver++;say(DEF[id][0]+' dropped. Tap Search to pick it up.')}
+ else if(d.a=='drop'){if(STARTER.includes(id))return;return askDrop(DEF[id][0],solo(id)?1:count(id),q=>dropItem(id,q))}
  else if(d.a=='first'){const h=inHand();P.bag.splice(n,1);P.bag.unshift(id);if(h)hold(n===P.hand?0:n>P.hand?P.hand+1:P.hand)}
  else if(kind=='use')consume(n);
  else if(kind=='clothes'){const slot=CLOTHES[id][1];P.wear={...P.wear};if(P.wear[slot]===id)delete P.wear[slot];else P.wear[slot]=id}
  else if(kind=='helmet')P.helm=P.helm===id?null:id;
  else if(kind=='armor')P.armor=P.armor===id?null:id;
- else if(kind=='pack'){if(DEF[id][3]>=stacks().length)P.pack=id;else say('Too many items for that backpack')}
+ else if(kind=='pack'){if(DEF[id][3]>=used())P.pack=id;else say('Too many items for that backpack')}
  else if(kind=='bed'){show('');return sleep()}
  else if(kind=='place'){show('');return placeChest(n)}
  else hold(n);
@@ -1823,11 +1841,13 @@ const CHEST_SLOTS=20;
 // found chests get their loot the first time they are opened
 const isDrawer=k=>furn[k]=='drawer'&&map[k/N|0][k%N]==11;
 function openChest(k){
+ const fresh=!chests[k];
  if(!chests[k]&&isDrawer(k)){const c=chests[k]=[];extras();if(Math.random()<.5)c.push({id:'c9'});if(Math.random()<.15)c.push({id:'rod'});if(Math.random()<.5)c.push({mat:rand(Object.keys(MATS).filter(m=>!['logs','plank','lighter','matches'].includes(m))),n:1});P.loot++}
  if(!chests[k]&&!lucky()){chests[k]=[];P.loot++}
  if(!chests[k]){const c=chests[k]=[],id=rollLoot(Math.random()*6|0);
   if(id)c.push(id[0]=='a'&&AMMO[id]?{ammo:id,n:id=='a5'?5:20}:{id});
   c.push({mat:rand(Object.keys(MATS).filter(m=>!['logs','plank','lighter','matches'].includes(m))),n:1+(Math.random()*2|0)},{ammo:'a1',n:10+(Math.random()*20|0)});P.loot++}
+ if(fresh&&chests[k]&&Math.random()<.2)chests[k].push({id:'knife'});
  chestAt=k;renderBag();show('bag');
 }
 const stuff=e=>e.id?[e.id,DEF[e.id][0],'x'+(e.n||1)]:e.ammo?[e.ammo,AMMO[e.ammo],'x'+e.n]:[e.mat,MATS[e.mat],'x'+e.n];
@@ -1835,19 +1855,20 @@ const ckey=e=>e.id||e.ammo||e.mat,csize=c=>new Set(c.map(ckey)).size;
 function renderChest(){
  const c=chests[chestAt];
  const row=(e,a,v,label)=>{const[ic,name,info]=stuff(e);return`<div class="it">${pic(ic)}<div>${name}<small>${info}</small></div><button data-a="${a}" data-v="${v}">${label}</button></div>`};
- if(airs.some(a=>a.key===chestAt)){$('cap').textContent=`Supply crate. Your bag ${stacks().length} of ${cap()}.`;
+ if(airs.some(a=>a.key===chestAt)){$('cap').textContent=`Supply crate. Your bag ${used()} of ${cap()}.`;
   $('items').innerHTML=c.map((e,i)=>c.findIndex(x=>ckey(x)==ckey(e))<i?'':row(e.id?{id:e.id,n:c.filter(x=>x.id==e.id).length}:e,'take',i,'Take')).join('');return}
- $('cap').textContent=`Chest ${csize(c)} of ${CHEST_SLOTS}. Your bag ${stacks().length} of ${cap()}.`;
+ $('cap').textContent=`Chest ${csize(c)} of ${CHEST_SLOTS}. Your bag ${used()} of ${cap()}.`;
  $('items').innerHTML='<h3>In the chest</h3>'+(c.map((e,i)=>c.findIndex(x=>ckey(x)==ckey(e))<i?'':row(e.id?{id:e.id,n:c.filter(x=>x.id==e.id).length}:e,'take',i,'Take')).join('')||'<p>Empty. <button data-a="pickup">Pick up chest</button></p>')
-  +'<h3>Your things</h3>'+stacks().map(id=>row({id,n:qty(id)},'store',id,'Store')).join('')
+  +'<h3>Your things</h3>'+stacks().filter(id=>!STARTER.includes(id)).map(id=>row({id,n:qty(id)},'store',id,'Store')).join('')
   +Object.keys(AMMO).filter(a=>P.ammo[a]).map(a=>row({ammo:a,n:P.ammo[a]},'store',a,'Store')).join('')
   +Object.keys(MATS).filter(m=>P.mats[m]).map(m=>row({mat:m,n:P.mats[m]},'store',m,'Store')).join('');
 }
 function chestMove(d){
  const c=chests[chestAt],full=t=>{$('cap').textContent=t};
  if(d.a=='pickup'){if(!fits('chest'))return full('Bag full');const x=chestAt%N,y=chestAt/N|0;map[y][x]=hid[y][x]?3:0;delete chests[chestAt];P.bag.push('chest');ver++;return show('')}
- if(d.a=='store'&&STARTER.includes(P.bag[+d.v]))return;
+ if(d.a=='store'&&STARTER.includes(d.v))return;
  if(d.a=='take'){const e=c[+d.v];
+  if(STACK_MAX[e.mat]){const more=matStacks(e.mat,(P.mats[e.mat]||0)+e.n)-matStacks(e.mat,P.mats[e.mat]);if(more&&used()+more>cap())return full('Bag full')}
   if(e.ammo)P.ammo[e.ammo]+=e.n;else if(e.mat)P.mats[e.mat]=(P.mats[e.mat]||0)+e.n;
   else{if(!fits(e.id)&&DEF[e.id][1]!='pack')return full(fullMsg(e.id));
    P.bag.push(e.id);if(DEF[e.id][1]=='gun'){if(e.own)P.drop[e.id]--;else P.mag[e.id]=(P.mag[e.id]||0)+MAG[DEF[e.id][3]]}}
@@ -1858,7 +1879,7 @@ function chestMove(d){
   if(!old&&!c.some(e=>e.id==v)&&csize(c)>=CHEST_SLOTS)return full('The chest is full');
   if(isAmmo){if(old)old.n+=P.ammo[v];else c.push({ammo:v,n:P.ammo[v]});P.ammo[v]=0}
   else if(isMat){if(old)old.n+=P.mats[v];else c.push({mat:v,n:P.mats[v]});P.mats[v]=0}
-  else{const id=v,n=P.bag.lastIndexOf(v);if(id===P.pack&&count(id)==1&&stacks().length-1>BASE_SLOTS)return full('Store other things before your backpack');
+  else{const id=v,n=P.bag.lastIndexOf(v);if(id===P.pack&&count(id)==1&&used()-1>BASE_SLOTS)return full('Store other things before your backpack');
    if(DEF[id][1]=='gun')P.drop[id]=(P.drop[id]||0)+1;c.push({id,own:1});remove(n)}}
  beep(520,.06);renderBag();
 }
@@ -2120,7 +2141,8 @@ function search(){
  if(o&&o.ripe)return harvest(o.ripe);
  if(o&&o.bush)return pickBush(o.bush);
  if(o&&o.drop){const a=dropped[o.k];
-  if(!give(a.at(-1)))return say(fullMsg(a.at(-1)));
+  const e=a.at(-1);if(e[0]=='*'){const[,m,q]=e.split('*');if(AMMO[m])P.ammo[m]+=+q;else{if(STACK_MAX[m]&&used()+matStacks(m,(P.mats[m]||0)+ +q)-matStacks(m,P.mats[m])>cap()&&matStacks(m,(P.mats[m]||0)+ +q)>matStacks(m,P.mats[m]))return say('Bag full');P.mats[m]=(P.mats[m]||0)+ +q}pop('+'+q+' '+entName(e),m)}
+  else if(!give(e))return say(fullMsg(e));
   a.pop();if(!a.length)delete dropped[o.k];ver++;beep(660,.12);return}
  if(o&&o.grave)return takeBody();
  if(o&&o.air){chestAt=o.air.key;P.loot++;renderBag();show('bag');return}
@@ -3488,9 +3510,9 @@ window.DC_OK=1;
 <script>
 // ---- in-game updater ----
 (()=>{
- const BUILD=40.44,BASE='https://arcipekyle79-bit.github.io/dead-county/';
+ const BUILD=40.45,BASE='https://arcipekyle79-bit.github.io/dead-county/';
  if(window.DC_OK)try{localStorage.removeItem('dc_try')}catch(e){}
- const tag=document.createElement('div');tag.textContent='Version 4.4.4';tag.style.cssText='position:fixed;right:calc(env(safe-area-inset-right,0px) + 16px);bottom:8px;margin:0;font:600 13px system-ui;text-shadow:0 1px 3px #000';document.getElementById('menu').append(tag);
+ const tag=document.createElement('div');tag.textContent='Version 4.4.5';tag.style.cssText='position:fixed;right:calc(env(safe-area-inset-right,0px) + 16px);bottom:8px;margin:0;font:600 13px system-ui;text-shadow:0 1px 3px #000';document.getElementById('menu').append(tag);
  let busy=false,later=0;
  const get=async f=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),60000);try{const r=await fetch(BASE+f+'?t='+Date.now(),{cache:'no-store',signal:c.signal});if(!r.ok)throw Error(r.status);return await r.text()}finally{clearTimeout(t)}};
  const inMenu=()=>!playing&&!loading&&!document.getElementById('menu').hidden;
