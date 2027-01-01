@@ -1609,6 +1609,8 @@ function stone(dt){
  $('menu').append(b)}
 // ---- What's new: add the newest release at the top of this list ----
 const NEWS=[
+ ['4.4.2',['“What’s new?” now shows the latest updates.']],
+ ['4.4.1',['EXP comes from first-time actions, not quests.','You need 1 EXP to upgrade. Stats go up to level 100.','Heal your pet with a bandage.','Sleeping skips 5 hours.','New stamina, resting and campfire healing.','Items stack to 64. Drag one item onto another to swap them.','Camping bags and water bottles no longer stack.','The minimap shows only your position.','Axe head flipped.']],
  ['40.3.1',['New Clothing tiles (35) beside your character in Stats. Looted clothes, helmets and vests go there.','Your character shows everything you wear.','Wounds show as bleeding cuts.','Fixed duplicated tools after recovering your body.']],
  ['40.2.1',['Four zombies hunt you when you drive. They can break your window and bite you.','Hitting zombies now damages your car.','Wood and iron walls are tall see-through screens. Zombies can pound them down.','New jackets, shirts, jeans, shorts and shoes.','Pantries, cabinets, wardrobes, couches and coloured sofas in houses.','The flashlight now lights up dark rooms and the night.','Weaker wolf, rarer cat gifts, livelier animals.','Axes, pickaxes and hoes no longer turn up as loot.']],
  ['40.1.1',['Random splash text under the game name, with seasonal ones.','New splashes arrive online without an update.']],
@@ -3466,9 +3468,9 @@ window.DC_OK=1;
 <script>
 // ---- in-game updater ----
 (()=>{
- const BUILD=40.41,BASE='https://arcipekyle79-bit.github.io/dead-county/';
+ const BUILD=40.42,BASE='https://arcipekyle79-bit.github.io/dead-county/';
  if(window.DC_OK)try{localStorage.removeItem('dc_try')}catch(e){}
- const tag=document.createElement('div');tag.textContent='Version 4.4.1';tag.style.cssText='position:fixed;right:calc(env(safe-area-inset-right,0px) + 16px);bottom:8px;margin:0;font:600 13px system-ui;text-shadow:0 1px 3px #000';document.getElementById('menu').append(tag);
+ const tag=document.createElement('div');tag.textContent='Version 4.4.2';tag.style.cssText='position:fixed;right:calc(env(safe-area-inset-right,0px) + 16px);bottom:8px;margin:0;font:600 13px system-ui;text-shadow:0 1px 3px #000';document.getElementById('menu').append(tag);
  let busy=false,later=0;
  const get=async f=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),60000);try{const r=await fetch(BASE+f+'?t='+Date.now(),{cache:'no-store',signal:c.signal});if(!r.ok)throw Error(r.status);return await r.text()}finally{clearTimeout(t)}};
  const inMenu=()=>!playing&&!loading&&!document.getElementById('menu').hidden;
