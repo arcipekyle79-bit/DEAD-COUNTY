@@ -844,13 +844,13 @@ function carUI(){
   else if(!c.broken)b.push(['enter','Get in']);
   if(!c.broken&&c.seen&&!c.key&&c.fuel>0&&!driverOf(c))b.push(['siphon','Siphon gas']);
   if(!c.broken&&P.gas>0&&c.fuel<99)b.push(['fill',`Refuel (${P.gas|0})`])}
- const fire=P.hp>0&&nearFire();if(fire){if(!title)title=fire.dead?'Burnt out':`Campfire${fire.out?' (out)':''} · ${Math.ceil((fire.life??4)*60)} min left`;if(!fire.dead){b.push(fire.out?['relight','Relight']:['putout','Put out']);if(fire.out)b.push(['pickfire','Pick up'])}for(const k in RAW){const n=rawCount(k),d=fire.cooked?.[k];if(n&&!fire.out)b.push(['cook:'+k,`Cook ${k=='meat'?'raw meat':RAW[k].toLowerCase()} (${n})`]);if(d)b.push(['take:'+k,`${RAW[k]} cooked (${d})`])}}
+ const fire=P.hp>0&&nearFire();if(fire){if(!title)title=fire.dead?'Burnt out':`Campfire${fire.out?' (out)':''} · ${Math.ceil((fire.life??4)*60)} min left`+(fire.cooking?.length?` · cooking ${fire.cooking.length}`:'');if(!fire.dead){b.push(fire.out?['relight','Relight']:['putout','Put out']);if(fire.out)b.push(['pickfire','Pick up'])}for(const k in RAW){const n=rawCount(k),d=fire.cooked?.[k];if(n&&!fire.out)b.push(['cook:'+k,`Cook ${k=='meat'?'raw meat':RAW[k].toLowerCase()} (${n})`]);if(d)b.push(['take:'+k,`${RAW[k]} cooked (${d})`])}}
  const sig=title+b;if(sig==carSig)return;carSig=sig;
  const carHtml=title?`<div style="width:100%;text-align:center;font-size:11px;text-shadow:0 1px 3px #000">${title}</div>`+b.map(([a,t])=>`<button data-c="${a}">${t}</button>`).join(''):'';if(carHtml!==carKey)$('carp').innerHTML=carKey=carHtml;
 }
 $('carp').addEventListener('pointerdown',e=>{const a=e.target.closest('button')?.dataset.c,f=nearFire();if(!f||!['putout','pickfire','relight'].includes(a)||P.hp<=0)return;
  if(a=='relight'){if(!P.mats.lighter&&!P.mats.matches)return say('You need a lighter or matches');if(!P.mats.lighter)P.mats.matches--;f.out=0;f.rise=1;crouch=.9;burst(f.x,f.y,0xffc040,18,.2);say('Campfire relit')}
- else if(a=='putout'){f.out=1;f.dying=1.2;crouch=.9;smokePuff(f.x,f.y);burst(f.x,f.y,0x6a4a2a,14,.1);say('Campfire put out')}else{if(!f.out)return say('Put out the fire first');if(Object.values(f.cooked||{}).some(n=>n))return say('Take the cooked food first');if(!give('fire'))return say('Bag full');lastHand=inHand();(P.packed||=[]).push(f.life??4);crouch=.9;if(f.m)packAway(f.m);fires.splice(fires.indexOf(f),1);say('Campfire packed')}beep(300,.08);carSig=null});
+ else if(a=='putout'){f.out=1;f.dying=1.2;crouch=.9;smokePuff(f.x,f.y);burst(f.x,f.y,0x6a4a2a,14,.1);say('Campfire put out')}else{if(!f.out)return say('Put out the fire first');if(busy(f))return say('Take the food first');if(!give(f.big?'bigfire':'fire'))return say('Bag full');lastHand=inHand();(f.big?(P.packedBig||=[]):(P.packed||=[])).push(f.life??4);crouch=.9;if(f.m)packAway(f.m);fires.splice(fires.indexOf(f),1);say('Campfire packed')}beep(300,.08);carSig=null});
 $('carp').onpointerdown=e=>{
  const a=e.target.dataset.c,c=nearCar();if(!a||!playing)return;
  if(a.startsWith('cook:'))return cook(a.slice(5));
@@ -1029,7 +1029,7 @@ DEF.c8=['Herbal tonic','use','+40 stamina, +10 health',0,0,0,[[12,6,8,9,GR],[14,
 CONS[9]=['Water bottle: +20 stamina, +2 health',2,20,0];
 DEF.c9=['Water bottle','use','+20 stamina, +2 health',0,0,0,[[14,1,4,3,'#e8e8e8'],[11,4,10,11,'#bfe4ff'],[12,7,8,7,'#4a9fe0']]];
 const MATS={cloth:'Cloth',alcohol:'Alcohol',herbs:'Herbs',flour:'Flour',meat:'Raw meat',canvas:'Canvas',stuffing:'Stuffing',rope:'Rope',logs:'Logs',plank:'Wooden plank',stick:'Sticks',cup:'Glass cup',bottle:'Empty water bottle',shard:'Glass shards',paper:'Paper',lighter:'Lighter',matches:'Matches'};
-const RECIPES=[...[['stick',3,'cloth'],['stick',3,'paper'],['logs',2,'cloth'],['logs',2,'paper']].map(([w,n,f])=>['Gear','fire',{[w]:n,[f]:2}]),['Meds','c3',{cloth:2}],['Meds','c0',{cloth:2,alcohol:1,herbs:1}],['Meds','c8',{herbs:2,c9:1}],['Food','c4',{flour:2,c9:1}],['Food','c7',{meat:1,c9:1,herbs:1}],['Gear','jacket',{cloth:4,stuffing:2}],['Gear','plate',{logs:4,rope:2,canvas:1}],['Gear','camp',{canvas:2,stuffing:2,rope:1}],['Gear','chest',{plank:8}],['Gear','satchel',{cloth:3,canvas:1,rope:1}],['Gear','ranger',{cloth:5,canvas:3,rope:2,stuffing:1}],['Gear','titan',{cloth:8,canvas:5,rope:4,stuffing:3,logs:2}],['Materials','plank',{logs:1},4],['Materials','stick',{logs:1},2],['Materials','rope',{cloth:2}],['Materials','shard',{cup:1}],['Materials','shard',{bottle:1},2],['Weapons','bow',{stick:3,rope:2}],['Weapons','crossbow',{logs:2,stick:3,rope:2}],['Weapons','a6',{stick:2,shard:1},3]];
+const RECIPES=[...[['stick',3,'cloth'],['stick',3,'paper'],['logs',2,'cloth'],['logs',2,'paper']].map(([w,n,f])=>['Gear',w=='logs'?'bigfire':'fire',{[w]:n,[f]:2}]),['Meds','c3',{cloth:2}],['Meds','c0',{cloth:2,alcohol:1,herbs:1}],['Meds','c8',{herbs:2,c9:1}],['Food','c4',{flour:2,c9:1}],['Food','c7',{meat:1,c9:1,herbs:1}],['Gear','jacket',{cloth:4,stuffing:2}],['Gear','plate',{logs:4,rope:2,canvas:1}],['Gear','camp',{canvas:2,stuffing:2,rope:1}],['Gear','chest',{plank:8}],['Gear','satchel',{cloth:3,canvas:1,rope:1}],['Gear','ranger',{cloth:5,canvas:3,rope:2,stuffing:1}],['Gear','titan',{cloth:8,canvas:5,rope:4,stuffing:3,logs:2}],['Materials','plank',{logs:1},4],['Materials','stick',{logs:1},2],['Materials','rope',{cloth:2}],['Materials','shard',{cup:1}],['Materials','shard',{bottle:1},2],['Weapons','bow',{stick:3,rope:2}],['Weapons','crossbow',{logs:2,stick:3,rope:2}],['Weapons','a6',{stick:2,shard:1},3]];
 // bows are quiet guns that share bolts; the 8th value is their own damage
 DEF.bow=['Hunting bow','gun','Bow',6,1.3,5,[[10,1,3,2,W],[13,3,3,3,W],[15,6,3,4,W],[13,10,3,3,W],[10,13,3,2,W],[9,2,1,12,L],[7,7,20,1,T]],30];
 DEF.crossbow=['Crossbow','gun','Crossbow',6,1.5,9,[[5,7,20,3,W],[3,8,5,5,W],[21,2,3,13,K],[18,3,1,11,L],[12,6,15,1,L]],55];
@@ -1058,7 +1058,7 @@ RECIPES.push(['Gear','furjacket',{fur:3,cloth:2,rope:1}]);
 DEF.frag=['Frag grenade','grenade','Hold Aim, release to throw. Explodes after 1.5 seconds',0,0,0,[[10,5,12,10,'#4d6b3a'],[13,2,6,3,'#6b7078'],[19,2,3,7,'#6b7078'],[10,9,12,1,'#222428']]];
 DEF.lure=['Lure grenade','grenade','Hold Aim, release to throw. Calls zombies, explodes after 3 seconds',0,0,0,[[10,5,12,10,'#c0392b'],[13,2,6,3,'#6b7078'],[19,2,3,7,'#6b7078'],[10,9,12,2,'#e0b040']]];
 // cooking: raw food -> [cooked id, name, health, stamina, hunger, colour]
-const COOK={fish:['kfish','Cooked fish',8,0,35,'#c98f4a'],ribs:['kribs','Cooked ribs',18,0,55,'#7a4a22'],meat:['kmeat','Cooked meat',12,0,45,'#8a5a32'],f1:['kf1','Roasted carrot',4,0,20,'#b8641a'],f3:['kf3','Roasted pumpkin',5,0,28,'#a85f14']};
+const COOK={fish:['kfish','Cooked fish',8,0,27,'#c98f4a'],ribs:['kribs','Cooked ribs',15,0,53,'#7a4a22'],meat:['kmeat','Cooked meat',12,0,45,'#8a5a32'],f1:['kf1','Roasted carrot',4,0,20,'#b8641a'],f3:['kf3','Roasted pumpkin',5,0,28,'#a85f14']};
 for(const[id,n,hp,st,food,c]of Object.values(COOK)){FOOD[id]=[`${n}: +${food} hunger, +${hp} health`,hp,st,food];DEF[id]=[n,'use',`+${food} hunger, +${hp} health`,0,0,0,[[8,6,16,9,c],[12,8,8,2,'#3a2414']]]}
 const nearFire=()=>P.car?null:fires.find(f=>Math.hypot(f.x-P.x,f.y-P.y)<2.5);
 const RAW={meat:'Meat',fish:'Fish',ribs:'Ribs'};
@@ -1067,7 +1067,7 @@ const rawCount=id=>id=='meat'?P.mats.meat||0:P.bag.filter(x=>x==id).length;
 function cook(raw){
  const f=nearFire();if(P.hp<=0||!f||!RAW[raw]||!rawCount(raw))return;
  if(raw=='meat')P.mats.meat--;else remove(P.bag.indexOf(raw));
- (f.cooked||={})[raw]=(f.cooked[raw]||0)+1;say(RAW[raw]+' cooked');beep(600,.15);
+ (f.cooking||=[]).push({raw,t:.25});say('Cooking '+RAW[raw].toLowerCase()+'...');beep(600,.15);
 }
 function takeCooked(raw){
  const f=nearFire(),id=COOK[raw]?.[0];if(P.hp<=0||!f)return;
@@ -1374,7 +1374,7 @@ setInterval(()=>{const b=$('hp_');if(b)b.hidden=!(playing&&hurtPet())},300);
 setTimeout(()=>$('hp_').onpointerdown=e=>{e.preventDefault();const p=hurtPet();if(!p)return;const[k,a]=p,i=P.bag.indexOf('c3');if(a.hp>=KINDS[k].hp)return say('Your '+k+' is already healthy');if(i<0)return say('You need a bandage');a.hp=Math.min(KINDS[k].hp,a.hp+30);remove(i);beep(600,.1);say('Your '+k+' feels better')});
 const petM={};
 const hud=document.createElement('div');hud.style.cssText='position:fixed;left:calc(var(--l) + 211px);top:calc(var(--t) + 22px);z-index:1;display:flex;gap:5px;color:#fff;font:700 9px system-ui;text-shadow:0 1px 2px #000;pointer-events:none';document.body.append(hud);
-const callB=document.createElement('button');callB.className='b';callB.textContent='Call';callB.id='callb';document.body.append(callB);
+const callB=document.createElement('button');callB.className='b';callB.textContent='Call pet';callB.id='callb';document.body.append(callB);
 callB.onpointerdown=()=>{let n=0;for(const a of Object.values(pets()))if(a.tamed){a.call=8;n++}say(n?'Here!':'You have no pets yet');beep(900,.15)};
 const gesB=document.createElement('button');gesB.className='b';gesB.textContent='Gesture';gesB.id='gesb';document.body.append(gesB);
 const gesM=document.createElement('div');gesM.style.cssText='position:fixed;z-index:4;display:none;gap:6px';document.body.append(gesM);
@@ -1675,6 +1675,7 @@ function stone(dt){
  $('menu').append(b)}
 // ---- What's new: add the newest release at the top of this list ----
 const NEWS=[
+ ['4.5.4',['Large campfire from logs (8 hours). Cooking takes 15 game minutes.','Thinner walls, giant trees, hoe uses Aim, Call pet button.']],
  ['4.5.3',['Equip a placeable, hold Aim, release to place. Unequip from the backpack.','Campfires burn 4 hours. New placing, relighting, throwing and bow poses.','Leafy corn. Only some police and soldiers wear vests. Wood wall uses planks.']],
  ['4.5.2',['Smoky fog. Backpack starts at 35. Leafier see-through trees, falling trees, crumbling rocks.','Campfires: joystick placing, small fire, glow, 2 game hours, put out, relight, pick up.','Snow cover outdoors.']],
  ['4.5.1',['Stamina at 0 stops running, melee, shooting and mantling.','Aim stick distance sets throw distance. New explosions.','Zombies attack your wolf. Pet and character shadows.','Leafy trees and bushes, real pines, grass. Time box fixed.']],
@@ -1935,20 +1936,25 @@ function chestMove(d){
 let fires=[];
 let placing=null,lastHand=null,glowT;
 const glowTex=()=>{if(glowT)return glowT;const c=document.createElement('canvas');c.width=c.height=64;const q=c.getContext('2d'),g=q.createRadialGradient(32,32,2,32,32,32);g.addColorStop(0,'#ff9a3acc');g.addColorStop(.5,'#ff7a2055');g.addColorStop(1,'#ff600000');q.fillStyle=g;q.fillRect(0,0,64,64);return glowT=new THREE.CanvasTexture(c)};
-const canPlace=id=>id=='chest'||id=='fire'||!!BUILD[id];
+DEF.bigfire=['Large campfire',...DEF.fire.slice(1)];
+const isFire=id=>id=='fire'||id=='bigfire',canPlace=id=>isFire(id)||id=='hoe'||id=='chest'||!!BUILD[id];
 function startPlacing(){show('');if(placing)return;const m=new THREE.Mesh(new THREE.PlaneGeometry(.94,.94),new THREE.MeshBasicMaterial({color:0x66ff66,transparent:true,opacity:.45,depthTest:false,side:2}));m.rotation.x=-Math.PI/2;scene.add(m);placing={m,x:0,y:0,ok:false};say('Hold Aim to choose a tile, release to place')}
 function endPlacing(){if(!placing)return;scene.remove(placing.m);placing=null}
+const id0=()=>inHand();
 function placeTick(){if(!placing)return;const[a,b]=aim?aimDir():[Math.sin(P.face||0),Math.cos(P.face||0)],d=aim?.9+aimPow*1.4:1.2;
  const x=(P.x+a*d)|0,y=(P.y+b*d)|0,h=hid[P.y|0][P.x|0];Object.assign(placing,{x,y});
  placing.ok=(map[y]?.[x]===0||map[y]?.[x]===3)&&hid[y][x]==h&&!veg[y][x]&&items[y*N+x]===undefined&&sees(P,{x:x+.5,y:y+.5})&&!occupied(x,y)&&!(x==(P.x|0)&&y==(P.y|0))&&!fires.some(f=>(f.x|0)==x&&(f.y|0)==y)&&!D4.some(([i,j])=>[6,7].includes(map[y+j]?.[x+i]));
+ if(id0()=='hoe')placing.ok=hid[y]?.[x]===0&&!farm[y*N+x]&&(map[y][x]===0||map[y][x]===12)&&(gnd[y][x]=='soil'||veg[y][x]=='dirt');
  if(aim)P.face=Math.atan2(a,b);placing.m.position.set(x+.5,.09,y+.5);placing.m.material.color.setHex(placing.ok?0x66ff66:0xff4433)}
 function placeDown(){if(!placing||P.hp<=0||P.car)return;placeTick();const n=P.hand,id=inHand(),{x,y,ok}=placing;if(!canPlace(id))return;if(!ok)return say('Cannot place there');
- if(id=='fire'){if(!P.mats.lighter&&!P.mats.matches)return say('You need a lighter or matches');if(!P.mats.lighter)P.mats.matches--;fires.push({x:x+.5,y:y+.5,life:P.packed?.pop()??4,rise:1});smokePuff(x+.5,y+.5);burst(x+.5,y+.5,0x8a5a32,12,.5)}
+ if(id=='hoe'){farm[y*N+x]={};veg[y][x]='';hoeT=.6;burst(x+.5,y+.5,0x6a4a2a,16,.1);ver++;beep(240,.1);return say('Soil tilled')}
+ if(isFire(id)){if(!P.mats.lighter&&!P.mats.matches)return say('You need a lighter or matches');if(!P.mats.lighter)P.mats.matches--;fires.push({x:x+.5,y:y+.5,big:id=='bigfire',life:(id=='bigfire'?P.packedBig:P.packed)?.pop()??(id=='bigfire'?8:4),rise:1});smokePuff(x+.5,y+.5);burst(x+.5,y+.5,0x8a5a32,12,.5)}
  else{if(id=='chest'){map[y][x]=15;chests[y*N+x]=[]}else map[y][x]=BUILD[id][1];paintTile(x,y);burst(x+.5,y+.5,0xb09468,14,.4)}
  crouch=.9;remove(n);ver++;beep(200,.1);if(!canPlace(inHand()))endPlacing()}
 let crouch=0;
-function burnFires(h){for(let i=fires.length;i--;){const f=fires[i];if(!f.out){f.life=(f.life??4)-h;if(f.life<=0){f.life=0;f.out=f.dead=1;f.dying=1.2;smokePuff(f.x,f.y);say('The campfire burned out')}}
- if(f.dead&&!Object.values(f.cooked||{}).some(n=>n)&&!(f.dying>0)){f.m&&scene.remove(f.m);fires.splice(i,1)}}}
+const busy=f=>Object.values(f.cooked||{}).some(n=>n)||f.cooking?.length;
+function burnFires(h){for(let i=fires.length;i--;){const f=fires[i];if(!f.out&&f.cooking)f.cooking=f.cooking.filter(c=>{if((c.t-=h)>0)return true;(f.cooked||={})[c.raw]=(f.cooked[c.raw]||0)+1;say(RAW[c.raw]+' cooked');beep(600,.15);return false});if(!f.out){f.life=(f.life??4)-h;if(f.life<=0){f.life=0;f.out=f.dead=1;f.dying=1.2;smokePuff(f.x,f.y);say('The campfire burned out')}}
+ if(f.dead&&!(Object.values(f.cooked||{}).some(n=>n))&&!(f.dying>0)){f.m&&scene.remove(f.m);fires.splice(i,1)}}}
 function smokePuff(x,y){if(!scene)return;const g=new THREE.Group(),geo=new THREE.SphereGeometry(.14,6,5),m=new THREE.MeshBasicMaterial({color:0x9a9a9a,transparent:true,depthWrite:false});
  for(let i=0;i<9;i++){const o=new THREE.Mesh(geo,m);o.visible=false;g.add(o)}g.position.set(x,0,y);scene.add(g);
  fx_.push({g,t:0,mats:[m],geo:[geo],step(t){g.children.forEach((o,i)=>{const a=t-i*.1;o.visible=a>0;o.position.set(Math.sin(i*2.4)*.2*a,.15+a*.9,Math.cos(i*2.4)*.2*a);o.scale.setScalar(.5+Math.max(0,a))})}})}
@@ -1956,9 +1962,10 @@ function smokePuff(x,y){if(!scene)return;const g=new THREE.Group(),geo=new THREE
 function packAway(g){const x=g.position.x,z=g.position.z;for(const o of g.children)if(o.isLight)o.intensity=0;
  fx_.push({g,t:1.1,mats:[],geo:[],step(t){const k=Math.min(1,(t-1.1)/.8);g.position.set(x+(P.x-x)*k,Math.sin(k*3.14)*.8+k*.9,z+(P.y-z)*k);g.scale.setScalar(Math.max(.05,1-k));g.rotation.y=k*6}})}
 // bend down and reach for the fire
-let throwT=0;
+let throwT=0,hoeT=0;
 function actionPose(){const a=hero?.arms;if(!a||!a[1])return;
- if(throwT>0){throwT-=fdt;const k=1-Math.max(0,throwT)/.5;a[1].rotation.x=k<.4?-3*k/.4:-3+3.4*(k-.4)/.6;a[0].rotation.x=-1.2*(1-k);hero.rotation.x+=k<.4?-.2*k/.4:.3*(1-k)}
+ if(hoeT>0){hoeT-=fdt;const k=1-Math.max(0,hoeT)/.6,r=k<.5?-2.6*k*2:-2.6+2.2*(k-.5)*2;a[0].rotation.x=a[1].rotation.x=r;hero.rotation.x+=k<.5?-.15:.45*(k-.5)*2}
+ else if(throwT>0){throwT-=fdt;const k=1-Math.max(0,throwT)/.5;a[1].rotation.x=k<.4?-3*k/.4:-3+3.4*(k-.4)/.6;a[0].rotation.x=-1.2*(1-k);hero.rotation.x+=k<.4?-.2*k/.4:.3*(1-k)}
  else if(P.gun=='bow'&&!P.car&&(drawK>0||loose>0)){a[0].rotation.x=-1.57;a[1].rotation.x=loose>0?-.9+loose:-1.57+.5*drawK;hero.rotation.x-=.08*drawK}}
 function crouchPose(){actionPose();if(crouch<=0||!hero)return;crouch-=fdt;const k=Math.sin(Math.PI*Math.max(0,crouch)/.9);hero.rotation.x+=.6*k;hero.position.y-=.18*k;for(const a of hero.arms||[])a.rotation.x=-1.4*k}
 let cornDone;
@@ -1982,7 +1989,7 @@ function drawFires(t){cornLook();
    f.t=[[-.11,.03,0xe8642a],[.11,-.02,0xff8a1f],[0,.11,0xffb21f],[.02,-.11,0xe8452a],[0,0,0xfff0a0]].map(([px,pz,c])=>add(new THREE.ConeGeometry(.06,.24,6),c,px,.18,pz));
    f.e=[0,1,2,3,4,5].map(()=>add(new THREE.BoxGeometry(.025,.025,.025),0xffc040,0,.3,0));f.flames=[f.a,f.b,...f.t,...f.e];f.halo=add(new THREE.CircleGeometry(3.2,28),0xffffff,0,.05,0);f.halo.rotation.x=-Math.PI/2;f.halo.material=new THREE.MeshBasicMaterial({map:glowTex(),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
    f.ash=add(new THREE.CircleGeometry(.3,12),0x141212,0,.03,0);f.ash.rotation.x=-Math.PI/2;f.l.distance=9;g.position.set(f.x,0,f.y);scene.add(g)}
-  f.dying=Math.max(0,(f.dying||0)-fdt);f.rise=Math.max(0,(f.rise||0)-fdt);const fl=f.out?f.dying/1.2:1-f.rise;for(const o of f.flames){o.visible=fl>0;o.scale.x=o.scale.z=fl}f.ash.visible=!!f.out;f.halo.visible=!f.out;f.halo.material.opacity=isNight()?.75:.2;
+  f.dying=Math.max(0,(f.dying||0)-fdt);f.rise=Math.max(0,(f.rise||0)-fdt);const fl=f.out?f.dying/1.2:1-f.rise;f.m.scale.setScalar(f.big?1.45:1);for(const o of f.flames){o.visible=fl>0;o.scale.x=o.scale.z=fl}f.ash.visible=!!f.out;f.halo.visible=!f.out;f.halo.material.opacity=isNight()?.75:.2;
   const k=Math.sin(t/90+f.x)*.15;f.a.scale.y=.7*(1+k)*fl;f.b.scale.y=.7*(1-k)*fl;f.a.position.y=.08+.25*f.a.scale.y;f.b.position.y=.08+.16*f.b.scale.y;
   f.t.forEach((o,i)=>{const w=t/70+i*2.1,h=(.75+.3*Math.sin(w)+.2*Math.sin(w*2.3))*fl;o.scale.set(fl,h,fl);o.position.y=.08+.12*h;o.rotation.z=Math.sin(w*.7)*.18;o.rotation.x=Math.cos(w*.9)*.14});
   f.e.forEach((o,i)=>{const p=(t/900+i/6)%1;o.position.set(Math.sin(i*2.4+p*5)*.12,.25+p*.75,Math.cos(i*1.7+p*4)*.12);o.scale.setScalar((1-p)*fl)});f.l.intensity=f.out?0:(isNight()?2.2:.6)+k;
@@ -1996,12 +2003,13 @@ function tree(ok){
   if(d<bd&&(!ok||ok(x+.5,y+.5))&&map[y]?.[x]==4&&x>1&&y>1&&x<N-2&&y<N-2){bd=d;best=[x,y]}}
  return best;
 }
+const giant=(x,y)=>(x*7+y*13)%11<2;
 function chop([x,y]){
  const k=y*N+x,big=veg[y][x]=='oak';chops[k]=(chops[k]||0)+1;P.face=Math.atan2(x+.5-P.x,y+.5-P.y);beep(170,.1);cool=swingDur=.45;burst(x+.5,y+.5,0x9a6b3a,6,.8);
  netNoise(P.x,P.y,8);for(const z of Z)if(Math.hypot(z.x-x,z.y-y)<8){z.tx=P.x;z.ty=P.y;z.alert=1}
- const need=big?5:3;if(chops[k]<need)return pop(`Chop ${chops[k]}/${need}`);
+ const need=(big?5:3)+(giant(x,y)?3:0);if(chops[k]<need)return pop(`Chop ${chops[k]}/${need}`);
  fellTree(x,y,veg[y][x]);mark_('chop');regrow[k]={v:veg[y][x],at:stamp(),s:0};if(Math.random()<.15&&give('apple'))pop('+1 Apple','apple');once('chop',1,'first tree');map[y][x]=0;veg[y][x]='';delete chops[k];ver++;paintTile(x,y);
- const n=big?4:2;P.mats.logs=(P.mats.logs||0)+n;pop(`+${n} Logs`);say('Timber!');
+ const n=(big?4:2)*(giant(x,y)?3:1);P.mats.logs=(P.mats.logs||0)+n;pop(`+${n} Logs`);say('Timber!');
 }
 const occupied=(x,y)=>[P,...Z].some(o=>Math.abs(o.x-x-.5)<.7&&Math.abs(o.y-y-.5)<.7);
 const logCost=t=>t==6||t==7?3:2;
@@ -2687,7 +2695,8 @@ function build(inside){
  const front=(x,y,w,far)=>{const a=x+.5-P.x,b=y+.5-P.y;return a+b>0&&a+b<far&&Math.abs(a-b)<w},cut=new Set();
  for(let y=(P.y|0)-3;y<(P.y|0)+18;y++)for(let x=(P.x|0)-3;x<(P.x|0)+18;x++)if(hid[y]?.[x]&&hid[y][x]!=inside&&front(x,y,2.5,13))cut.add(hid[y][x]);
  for(const H of houses)if(H.g)H.g.visible=false;
- const put=(k,x,y,z,w,h,d)=>{if(see&&M[k]){const c=ghostInst(k),j=gn[k]||0;if(j<6000){c.setMatrixAt(j,m.makeScale(w,h,d).setPosition(x,y,z));gn[k]=j+1}return}const i=n[k]||0;if(i>=CAP)return;M[k].setMatrixAt(i,m.makeScale(w,h,d).setPosition(x,y,z));n[k]=i+1};
+ let tk=1,tx=0,tz=0;
+ const put=(k,x,y,z,w,h,d)=>{if(tk!=1){if(/^(trunk|pine|oak|gold|pbr)$/.test(k)){x=tx+(x-tx)*tk;z=tz+(z-tz)*tk;y*=tk;w*=tk;h*=tk;d*=tk}else tk=1}if(see&&M[k]){const c=ghostInst(k),j=gn[k]||0;if(j<6000){c.setMatrixAt(j,m.makeScale(w,h,d).setPosition(x,y,z));gn[k]=j+1}return}const i=n[k]||0;if(i>=CAP)return;M[k].setMatrixAt(i,m.makeScale(w,h,d).setPosition(x,y,z));n[k]=i+1};
  for(const k in regrow){const r=regrow[k],x=k%N,y=k/N|0,cx=x+.5,cz=y+.5;if(Math.abs(x-P.x)>viewR||Math.abs(y-P.y)>viewR)continue;see=false;
   if(r.t){for(const[a,b]of[[-.2,-.1],[.15,.2],[.2,-.2],[-.1,.22]])put('st',cx+a,.04,cz+b,.14,.08,.12)}
   else if(!r.s)put('trunk',cx,.12,cz,.34,.24,.34);
@@ -2732,7 +2741,9 @@ function build(inside){
    else if(t==24||t==27){const c=COL[t],j=(a,b)=>[24,27].includes(map[y+b]?.[x+a]),X=j(1,0)||j(-1,0),Y=j(0,1)||j(0,-1),H=2.3;
     for(const across of[true,false]){if(across?!(X||!Y):!Y)continue;const bar=(o,yy,len,hh,th)=>across?put(c,cx+o,yy,cz,len,hh,th):put(c,cx,yy,cz+o,th,hh,len);
      for(const o of[-.4,-.2,0,.2,.4])bar(o,H/2,.022,H,.03);for(let v=.35;v<H;v+=.34)bar(0,v,1,.022,.03);bar(0,H,1.02,.1,.12);bar(0,.06,1.02,.12,.12);bar(-.48,H/2,.07,H,.1)}}
-   else if(t==22){put(COL[t],cx,.85,cz,1,1.7,1);for(const h of[.55,1.15,1.71])put('dark',cx,h,cz,1.02,.04,1.02)}
+   else if(t==22||t==24||t==27){const w=(a,b)=>[22,24,27].includes(map[y+b]?.[x+a]),L=w(-1,0),Rt=w(1,0),U=w(0,-1),D=w(0,1),lone=!(L||Rt||U||D);
+    put(COL[t],cx,.85,cz,lone?1:.5,1.7,.5);if(L)put(COL[t],cx-.375,.85,cz,.25,1.7,.5);if(Rt)put(COL[t],cx+.375,.85,cz,.25,1.7,.5);if(U)put(COL[t],cx,.85,cz-.375,.5,1.7,.25);if(D)put(COL[t],cx,.85,cz+.375,.5,1.7,.25)}
+   else if(t==99){for(const h of[.55,1.15,1.71])put('dark',cx,h,cz,1.02,.04,1.02)}
    else{const c=COL[t],j=(a,b)=>map[y+b]?.[x+a]>=22&&map[y+b][x+a]<28,X=j(1,0)||j(-1,0),Y=j(0,1)||j(0,-1);for(const o of[-.33,0,.33])put(c,cx+(X||!Y?o:0),.85,cz+(X||!Y?0:o),.12,1.7,.12);for(const h of[.6,1.4]){if(X||!Y)put(c,cx,h,cz,1,.1,.08);if(Y)put(c,cx,h,cz,.08,.1,1)}}continue}
   if(t==14){put('wood',cx,.35,cz,.16,.7,.16);
    if(map[y][x+1]==14)for(const u of[.3,.55])put('wood',x+1,u,cz,.84,.09,.07);
@@ -2811,7 +2822,7 @@ function build(inside){
    else if(f=='table'){at('trunk',0,.62,.95,.1,.95);for(const o of[-.36,.36])for(const b of[-.36,.36])at('trunk',b,.3,.1,.6,.1,o)}
    else if(f=='chair'){at('parquet',0,.35,.45,.1,.45);at('parquet',.2,.65,.45,.55,.08);at('trunk',0,.17,.3,.34,.3)}
    else{for(const v of[.45,.95,1.45]){at('trunk',.32,v,1,.08,.35);for(const o of[-.25,.2])at('metal',.32,v+.14,.14,.2,.14,o)}}}
-  if(t==4){const hide=front(x,y,2.5,8);
+  if(t==4){tk=giant(x,y)?1.6:1;tx=x+.5;tz=y+.5;const hide=front(x,y,2.5,8);
    if(v=='pine'){put('trunk',cx,.35,cz,.18,.7,.18);{const s0=see;see=see||hide;const H=2.2+q*.15;put('pine',cx,.55+H*.36,cz,1.6,H*.7,1.6);put('pine',cx,.75+H*.6,cz,1.05,H*.55,1.05);put('trunk',cx,1.2,cz,.08,1.7,.08);put('pbr',cx,.4+H/2,cz,1.3,H,1.3);put('pine',cx,.4+H/2,cz,1.3,H,1.3);see=s0}}
    else if(v=='gold'){put('trunk',cx,.35,cz,.14,.7,.14);if(!hide){put('gold',cx,1,cz,.95,1.1,.95);put('gold',cx+.2,1.45,cz,.55,.6,.55)}}
    else{put('trunk',cx,.7,cz,.3,1.4,.3);{const s0=see;see=see||hide;const d=1.6+q*.15;for(const[a,h,b,r]of[[.5,1.85,.3,1.1],[-.35,2.3,-.35,1.1],[0,2.65,0,1],[-.5,2,-.1,.9],[.15,1.65,-.5,.9]])put('oak',cx+a,h,cz+b,r,r,r);put('branch',cx,1.5,cz,1.5,1.4,1.5);put('oak',cx,1.9,cz,d,d,d);put('oak',cx-.45,1.6,cz+.2,1,1,1);put('oak',cx+.35,2.35,cz-.3,1,1,1);see=s0}}}
@@ -3277,7 +3288,7 @@ $('zr').oninput=e=>{zoom=.5*e.target.value};
 $('gear').onclick=()=>settings('');
 $('back').onclick=()=>show(from);
 // ---- Tutorial and custom controls ----
-const ACTS=[['w','Move up'],['a','Move left'],['s','Move down'],['d','Move right'],['atk','Attack / shoot (at cursor)'],['au','Aim up'],['ad','Aim down'],['al','Aim left'],['ar','Aim right'],['e','Search'],['f','Open or close'],['smash','Smash window'],['j','Mantle'],['c','Sneak'],['shift','Run'],['l','Flashlight'],['b','Barricade'],['zz','Sleep'],['pet','Heal pet'],['call','Call'],['ges','Gesture'],['i','Bag'],['phone','Phone'],['map','Map'],['zin','Zoom in'],['zout','Zoom out'],['set','Settings'],['full','Full screen'],['s1','Item 1'],['s2','Item 2'],['s3','Item 3'],['s4','Item 4'],['s5','Item 5']];
+const ACTS=[['w','Move up'],['a','Move left'],['s','Move down'],['d','Move right'],['atk','Attack / shoot (at cursor)'],['au','Aim up'],['ad','Aim down'],['al','Aim left'],['ar','Aim right'],['e','Search'],['f','Open or close'],['smash','Smash window'],['j','Mantle'],['c','Sneak'],['shift','Run'],['l','Flashlight'],['b','Barricade'],['zz','Sleep'],['pet','Heal pet'],['call','Call pet'],['ges','Gesture'],['i','Bag'],['phone','Phone'],['map','Map'],['zin','Zoom in'],['zout','Zoom out'],['set','Settings'],['full','Full screen'],['s1','Item 1'],['s2','Item 2'],['s3','Item 3'],['s4','Item 4'],['s5','Item 5']];
 const DEFB={w:['w'],a:['a'],s:['s'],d:['d'],atk:['mouse0',' '],au:['arrowup'],ad:['arrowdown'],al:['arrowleft'],ar:['arrowright'],e:['e'],f:['f','mouse2'],smash:['v'],j:['j'],c:['c'],shift:['shift'],l:['l'],b:['b'],zz:['z'],pet:['h'],call:['t'],ges:['g'],i:['i','tab'],phone:['p'],map:['m'],zin:['wheelup'],zout:['wheeldown'],set:['o'],full:['u'],s1:['1'],s2:['2'],s3:['3'],s4:['4'],s5:['5']};
 const bindsOf=d=>{const v=ctl.keys[d];return Array.isArray(v)?v:v?[v]:DEFB[d]||[]};
 const NAMES={' ':'Space',mouse0:'LMB',mouse1:'MMB',mouse2:'RMB',mouse3:'M4',mouse4:'M5',wheelup:'Wheel↑',wheeldown:'Wheel↓',arrowup:'↑',arrowdown:'↓',arrowleft:'←',arrowright:'→'};
@@ -3743,9 +3754,9 @@ window.DC_OK=1;
 <script>
 // ---- in-game updater ----
 (()=>{
- const BUILD=48,BASE='https://arcipekyle79-bit.github.io/dead-county/';
+ const BUILD=49,BASE='https://arcipekyle79-bit.github.io/dead-county/';
  if(window.DC_OK)try{localStorage.removeItem('dc_try')}catch(e){}
- const tag=document.createElement('div');tag.textContent='Version 4.5.3';tag.style.cssText='position:fixed;right:calc(env(safe-area-inset-right,0px) + 16px);bottom:8px;margin:0;font:600 13px system-ui;text-shadow:0 1px 3px #000';document.getElementById('menu').append(tag);
+ const tag=document.createElement('div');tag.textContent='Version 4.5.4';tag.style.cssText='position:fixed;right:calc(env(safe-area-inset-right,0px) + 16px);bottom:8px;margin:0;font:600 13px system-ui;text-shadow:0 1px 3px #000';document.getElementById('menu').append(tag);
  let busy=false,later=0;
  const get=async f=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),60000);try{const r=await fetch(BASE+f+'?t='+Date.now(),{cache:'no-store',signal:c.signal});if(!r.ok)throw Error(r.status);return await r.text()}finally{clearTimeout(t)}};
  const inMenu=()=>!playing&&!loading&&!document.getElementById('menu').hidden;
