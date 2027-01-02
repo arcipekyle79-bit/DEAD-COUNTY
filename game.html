@@ -1019,7 +1019,7 @@ const DEF={
  ranger:['Ranger pack','pack','Backpack',55,0,0,[[9,3,14,13,GR],[11,9,10,5,T],[13,1,6,2,K]]],
  titan:['Titan hauler','pack','Backpack',75,0,0,[[7,2,18,14,K],[9,8,14,6,G],[11,0,10,2,R],[5,6,2,8,G],[25,6,2,8,G]]]};
 const CIMG=[[[9,3,14,11,L],[14,5,4,7,R],[12,7,8,3,R]],[[11,3,10,12,G],[11,6,10,6,R]],[[9,4,14,9,W],[9,4,6,9,Y]],[[10,4,12,9,L],[14,4,4,9,T]],[[8,6,16,8,T],[10,4,12,2,W]],[[9,5,13,9,GR],[12,7,3,3,K]]];
-DEF.jacket=['Padded jacket','armor','15% less bite damage',15,0,0,[[9,4,14,13,T],[5,4,4,9,T],[23,4,4,9,T],[15,4,2,13,K]]];
+DEF.jacket=['Padded jacket','armor','15% less bite damage',15,0,0,[[10,4,12,17,T],[4,5,6,8,T],[22,5,6,8,T],[2,12,6,10,T],[24,12,6,10,T],[2,21,6,3,K],[24,21,6,3,K],[15,5,2,16,K],[12,2,8,3,K]]];
 DEF.plate=['Plank armor','armor','30% less bite damage',30,0,0,[[9,3,14,14,W],[9,7,14,1,K],[9,12,14,1,K],[11,1,2,3,G],[19,1,2,3,G]]];
 DEF.riot=['Riot vest','armor','45% less bite damage',45,0,0,[[8,3,16,14,K],[11,6,10,4,G],[11,12,10,3,G]]];
 CONS.slice(0,6).forEach((c,i)=>DEF['c'+i]=[c[0].split(':')[0],'use',c[0].split(': ')[1]||'',0,0,0,CIMG[i]]);
@@ -1052,7 +1052,7 @@ RECIPES.push(['Food','f7',{fish:1,c9:1}]);
 // wolf drops: ribs to eat, fur for the fur jacket
 DEF.ribs=['Wolf ribs','use','+35 hunger, +10 health',0,0,0,[[7,7,18,3,'#8a3a2e'],[9,3,3,11,'#f2ead8'],[15,3,3,11,'#f2ead8'],[21,3,3,11,'#f2ead8']]];
 FOOD.ribs=['Wolf ribs: +35 hunger, +10 health',10,0,35];
-DEF.furjacket=['Fur jacket','armor','25% less bite damage',25,0,0,[[9,4,14,13,'#777b80'],[5,4,4,9,'#777b80'],[23,4,4,9,'#777b80'],[11,2,10,4,'#d8d4cc']]];
+DEF.furjacket=['Fur jacket','armor','25% less bite damage',25,0,0,[[10,4,12,17,'#777b80'],[4,5,6,8,'#777b80'],[22,5,6,8,'#777b80'],[2,12,6,10,'#777b80'],[24,12,6,10,'#777b80'],[2,21,6,3,'#d8d4cc'],[24,21,6,3,'#d8d4cc'],[15,5,2,16,'#4a4d52'],[10,2,12,4,'#d8d4cc']]];
 MATS.fur='Wolf fur';
 RECIPES.push(['Gear','furjacket',{fur:3,cloth:2,rope:1}]);
 DEF.frag=['Frag grenade','grenade','Hold Aim, release to throw. Explodes after 1.5 seconds',0,0,0,[[10,5,12,10,'#4d6b3a'],[13,2,6,3,'#6b7078'],[19,2,3,7,'#6b7078'],[10,9,12,1,'#222428']]];
@@ -1204,6 +1204,7 @@ function bodyView(){
  for(const x of[41,61]){s+=R(x,110,18,76,L[0]=='shorts'?skin:legs)+(L[0]=='shorts'?R(x,108,18,36,legs,3):'')+(L[0]=='ripped'?R(x+4,145,10,5,skin,2):'');
   const X=x-2;s+=S[0]=='boot'?R(X,170,21,25,foot,4):R(X,184,21,11,foot,4);if(S[0])s+=R(X,193,21,3,alt(S),1)}
  if(P.armor)s+=R(42,52,36,46,hex({furjacket:0x777b80,jacket:0x9a8a5a,plate:0x8a5a32,riot:0x22262c}[P.armor]))+R(47,78,11,12,'#0005',2)+R(62,78,11,12,'#0005',2);
+ if(JACKET[P.armor]){const c=hex(JACKET[P.armor]);s+=R(30,54,12,40,c,4)+R(78,54,12,40,c,4)+R(30,90,12,5,'#2a2620')+R(78,90,12,5,'#2a2620')}
  if(P.pack)s+=R(45,47,5,40,'#5a3b28',1)+R(70,47,5,40,'#5a3b28',1);
  if(P.helm)s+=R(43,4,34,17,hex(HELM[P.helm][4]),9)+R(42,18,36,4,'#222',1);
  inj.forEach((q,i)=>{const[x,y]=PARTS[q.part],X=x+(i%3-1)*3,Y=y+(i%2)*6;
@@ -1215,9 +1216,9 @@ function bodyView(){
 function gearView(){
  const own=worngear(),on=new Set();
  const tiles=own.map(id=>{const eq=isOn(id)&&!on.has(id);if(eq)on.add(id);return`<button class="tile${eq?' eq':''}${id===picked?' sel':''}" data-a="pick" data-n="${id}" aria-label="${DEF[id][0]}${eq?', equipped':''}">${pic(id)}</button>`}).join('')+'<div class="tile none"></div>'.repeat(Math.max(0,GEAR_SLOTS-own.length));
- let panel='<p><small>Tap clothing to equip or drop it.</small></p>';
+ let panel='<p><small>Tap clothing to wear or drop it.</small></p>';
  const id=picked,n=P.bag.indexOf(id);
- if(n>=0&&isWear(id))panel=`<div class="it">${pic(id)}<div>${DEF[id][0]}<small>${DEF[id][2]}${DEF[id][1]=='helmet'?'. Durability '+dur(id):''}</small></div><button data-a="go" data-n="${n}">${isOn(id)?'Take off':'Equip'}</button><button data-a="drop" data-n="${n}">Drop</button></div>`;
+ if(n>=0&&isWear(id))panel=`<div class="it">${pic(id)}<div>${DEF[id][0]}<small>${DEF[id][2]}${DEF[id][1]=='helmet'?'. Durability '+dur(id):''}</small></div><button data-a="go" data-n="${n}">${isOn(id)?'Take off':'Wear'}</button><button data-a="drop" data-n="${n}">Drop</button></div>`;
  return`<div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:0 0 32%">${bodyView()}</div><div style="flex:1;min-width:0"><b>Clothing</b> <small>${own.length}/${GEAR_SLOTS}</small><div class="grid" style="margin-top:4px">${tiles}</div></div></div><div id="pick">${panel}</div>`;
 }
 function renderStats(){
@@ -1748,7 +1749,7 @@ function renderBag(){
  const id=picked,row=(name,info,btns)=>`<div class="it">${pic(id)}<div>${name}<small>${info}</small></div>${btns}</div>`;
  if(own.includes(id)){const n=inHand()===id?P.hand:P.bag.indexOf(id),[name,kind,cl,lv,,range]=DEF[id];
   const info=kind=='gun'?`${cl}, level ${lv}, damage ${DEF[id][7]||DMG[lv]}, ${AMMO['a'+lv]}`:kind=='melee'?`${cl}, damage ${lv}, reach ${range}`:kind=='pack'?`${lv} slots`:cl;
-  panel=row(name+' x'+qty(id),kind=='helmet'?info+'. Durability '+dur(id):info,`<button data-n="${n}" data-a="go">${equipped(id)?'Unequip':kind=='use'?'Use':kind=='bed'?'Sleep':kind=='place'?'Place':'Equip'}</button>${id=='fish'?`<button data-n="${n}" data-a="hold">Equip</button>`:''}${kind!='pack'&&kind!='armor'&&kind!='helmet'&&kind!='clothes'&&n?`<button data-n="${n}" data-a="first">To slot 1</button>`:''}${kind=='gun'&&P.mag[id]?`<button data-n="${n}" data-a="unload">Unload ${P.mag[id]}</button>`:''}${STARTER.includes(id)?'':`<button data-n="${n}" data-a="drop">Drop</button>`}`)}
+  panel=row(name+' x'+qty(id),kind=='helmet'?info+'. Durability '+dur(id):info,`<button data-n="${n}" data-a="go">${equipped(id)?(['clothes','armor','helmet'].includes(kind)?'Take off':'Unequip'):kind=='use'?'Use':kind=='bed'?'Sleep':kind=='place'?'Place':['clothes','armor','helmet'].includes(kind)?'Wear':'Equip'}</button>${id=='fish'?`<button data-n="${n}" data-a="hold">Equip</button>`:''}${kind!='pack'&&kind!='armor'&&kind!='helmet'&&kind!='clothes'&&n?`<button data-n="${n}" data-a="first">To slot 1</button>`:''}${kind=='gun'&&P.mag[id]?`<button data-n="${n}" data-a="unload">Unload ${P.mag[id]}</button>`:''}${STARTER.includes(id)?'':`<button data-n="${n}" data-a="drop">Drop</button>`}`)}
  else if(mats.includes(id)){const used=RECIPES.map((r,i)=>r[2][id]?recipeRow(i):'').join('');
   panel=row(MATS[id]+' x'+P.mats[id],id=='logs'?'For crafting and barricades':used?'Craft with it:':'No recipe uses this yet','<button data-a="dropmat">Drop</button>')+used}
  else if(ammo.includes(id))panel=row(AMMO[id]+' x'+P.ammo[id],'Used by: '+Object.keys(DEF).filter(k=>DEF[k][1]=='gun'&&'a'+DEF[k][3]==id).map(k=>pic(k)+DEF[k][0]).join(', '),'<button data-a="dropmat">Drop</button>');
@@ -1779,7 +1780,7 @@ $('items').onclick=e=>{
  const el=e.target.closest('button');if(!el||dragged)return;const d=el.dataset;if(!d.a)return;if(d.a=='up')return upgrade(d.n,+d.v);if(d.a=='treat'){consume(+d.n);return renderBag()}if(d.a=='first'){setSlot(0,P.bag[+d.n]);return renderBag()}if(d.a=='pick'){picked=d.n;return renderBag()}if(d.a=='take'||d.a=='store'||d.a=='pickup')return chestMove(d);if(d.a=='craft')return craft(+d.n);if(d.a=='ctab'){craftGroup=d.n;return renderBag()}if(d.a=='btab'){bagTab=d.n;picked=null;return renderBag()}if(d.a=='dropmat'){const m=picked;return askDrop(MATS[m]||AMMO[m],(AMMO[m]?P.ammo:P.mats)[m],q=>dropStock(m,q))}if(d.a=='hold'){hold(+d.n);return renderBag()}const n=+d.n,id=P.bag[n],kind=DEF[id][1];
  if(d.a=='unload'){P.ammo['a'+DEF[id][3]]+=P.mag[id]||0;P.mag[id]=0}
  else if(d.a=='drop'){if(STARTER.includes(id))return;return askDrop(DEF[id][0],solo(id)?1:count(id),q=>dropItem(id,q))}
- else if(d.a=='go'&&equipped(id)&&kind!='use'&&kind!='bed'){if(kind=='armor')P.armor=null;else if(kind=='helmet')P.helm=null;else if(kind=='clothes'){P.wear={...P.wear};delete P.wear[CLOTHES[id][1]]}else if(kind=='pack'){if(used()>BASE_SLOTS)say('Empty your bag first');else P.pack=null}else hold(null)}
+ else if(d.a=='go'&&(['clothes','armor','helmet'].includes(kind)?isOn(id):kind=='pack'?P.pack===id:inHand()===id)&&kind!='use'&&kind!='bed'){if(kind=='armor')P.armor=null;else if(kind=='helmet')P.helm=null;else if(kind=='clothes'){P.wear={...P.wear};delete P.wear[CLOTHES[id][1]]}else if(kind=='pack'){if(used()>BASE_SLOTS)say('Empty your bag first');else P.pack=null}else hold(null)}
  else if(d.a=='first'){const h=inHand();P.bag.splice(n,1);P.bag.unshift(id);if(h)hold(n===P.hand?0:n>P.hand?P.hand+1:P.hand)}
  else if(kind=='use')consume(n);
  else if(kind=='clothes'){const slot=CLOTHES[id][1];P.wear={...P.wear};if(P.wear[slot]===id)delete P.wear[slot];else P.wear[slot]=id}
@@ -1800,7 +1801,7 @@ const QUESTS=[
  ['Clear the street','Kill 5 zombies. Sneak past the rest.',5,()=>P.kills,7],
  ['Board up','Get logs by chopping trees with the axe, then barricade a door or window.',1,()=>did('bar'),7],
  ['Carry more','Find a backpack and equip it.',1,()=>P.pack?1:0,5],
- ['Protect yourself','Find or craft armor and equip it.',1,()=>P.armor?1:0,5],
+ ['Protect yourself','Find or craft armor and wear it.',1,()=>P.armor?1:0,5],
  ['Get some rest','When tired, sleep in a bed or camping bag somewhere safe.',1,()=>did('sleep'),3],
  ['Hit the road','Find a working car and get in.',1,()=>P.car?1:0,5],
  ['Survivor','Stay alive until day 3.',3,()=>P.day,10]];
@@ -2417,6 +2418,12 @@ function person(shirt,skin){
  o.center.set(.5,0);o.scale.set(.9,1.4,1);o.frames=frames;scene.add(o);return o;
 }
 const matCache={},geoCache={};
+const JACKET={jacket:0x9a8a5a,furjacket:0x777b80};
+function jacket(o,id){if(o.jid===id)return;o.jid=id;for(const m of o.jm||[])m.parent?.remove(m);o.jm=[];const c=JACKET[id];if(!c)return;
+ const add=(p,geo,col,x,y,z)=>{const m=new THREE.Mesh(geo,new THREE.MeshPhongMaterial({color:col,shininess:0}));m.position.set(x,y,z);p.add(m);o.jm.push(m);return m},cy=(a,b,h)=>new THREE.CylinderGeometry(a,b,h,8),box=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
+ add(o.torso,cy(.245,.19,.46),c,0,.26,0).scale.z=.66;add(o.torso,box(.025,.44,.02),0x2a2620,0,.25,.16);
+ if(id=='furjacket')add(o.torso,new THREE.TorusGeometry(.11,.05,6,12),0xd8d4cc,0,.49,0).rotation.x=Math.PI/2;else add(o.torso,box(.22,.07,.16),c,0,.49,0);
+ for(const a of o.arms){const e=a.userData.elbow;add(a,cy(.092,.078,.28),c,0,-.11,0);add(e,cy(.078,.066,.2),c,0,-.09,0);add(e,cy(.07,.07,.04),0x2a2620,0,-.19,0)}}
 function dress(o,vest,helm){
  const add=(p,geo,c,y)=>{const m=new THREE.Mesh(geo,new THREE.MeshPhongMaterial({color:c,shininess:0}));m.position.y=y;p.add(m);return m};
  if(vest)add(o.torso,new THREE.BoxGeometry(.46,.38,.32),vest,.27);
@@ -2470,7 +2477,7 @@ function survivor(c){
  add(head,new THREE.SphereGeometry(.125,8,7),skin,0,.17,0).scale.y=1.15;
  if(!c||c.hasHair)add(head,new THREE.SphereGeometry(.137,8,5,0,7,0,1.5),hair,0,.21,-.015).rotation.x=-.25;
  if(!c||c.hasBag){add(torso,cube(.28,.38,.16),leather,0,.28,-.22);add(torso,cube(.22,.14,.06),leather,0,.18,-.32)}
- for(const x of[.26,-.26]){const a=pivot(x,1.15);arms.push(a);add(a,cyl(.07,.055,.25),navy,0,-.11,0);const e=pivot(0,-.23,a);elbows.push(e);add(e,cyl(.055,.045,.23),top[0]=='short'?skin:navy,0,-.11,0);add(e,new THREE.SphereGeometry(.05,6,5),skin,0,-.25,0)}
+ for(const x of[.26,-.26]){const a=pivot(x,1.15);arms.push(a);a.userData.arm=1;add(a,cyl(.07,.055,.25),navy,0,-.11,0);const e=pivot(0,-.23,a);elbows.push(e);a.userData.elbow=e;add(e,cyl(.055,.045,.23),top[0]=='short'?skin:navy,0,-.11,0);add(e,new THREE.SphereGeometry(.05,6,5),skin,0,-.25,0)}
  Object.assign(o,{torso,head,knees,elbows});
  if(!c)for(const q of wounds){const[p,y,z]={Head:[head,.22,.14],Chest:[torso,.33,.16],Stomach:[torso,.11,.135],'Left arm':[arms[0],-.13,.075],'Right arm':[arms[1],-.13,.075],'Left leg':[legs[0],-.17,.097],'Right leg':[legs[1],-.17,.097]}[q.part],red=mat(0x9c0a0a);
   for(const d of[-.025,.015])add(p,cube(.085,.016,.012),red,0,y+d,z).rotation.z=-.6;add(p,cube(.014,.08,.012),red,.015,y-.05,z)}
@@ -3029,7 +3036,7 @@ function gear(){
  if(id&&DEF[id][1]=='gun'&&!leap&&!(sitK>0)){hero.arms[1].rotation.x=-1.4;a.rotation.x=0}
  if(!hero.vest){hero.vest=new THREE.Mesh(new THREE.BoxGeometry(.46,.4,.32),new THREE.MeshPhongMaterial({shininess:0}));hero.vest.position.y=.27;hero.torso.add(hero.vest)}
  if(hero.helm_!==P.helm){if(hero.hm)hero.head.remove(hero.hm);hero.helm_=P.helm;hero.hm=null;if(P.helm){dress(hero,0,HELM[P.helm][4]);hero.hm=hero.head.children.at(-1)}}
- hero.vest.visible=!!P.armor;if(P.armor)hero.vest.material.color.setHex({furjacket:0x777b80,jacket:0x9a8a5a,plate:0x8a5a32,riot:0x22262c}[P.armor]);
+ hero.vest.visible=!!P.armor&&!JACKET[P.armor];jacket(hero,P.armor);if(P.armor)hero.vest.material.color.setHex({furjacket:0x777b80,jacket:0x9a8a5a,plate:0x8a5a32,riot:0x22262c}[P.armor]);
  if(!torch){const c=document.createElement('canvas');c.width=c.height=64;const q=c.getContext('2d'),gr=q.createRadialGradient(32,32,2,32,32,32);
   gr.addColorStop(0,'#fff3c0');gr.addColorStop(1,'#000');q.fillStyle=gr;q.fillRect(0,0,64,64);
   // cone on the floor, opening towards the way the survivor faces
@@ -3126,7 +3133,7 @@ mark.position.set(P.x,1.85,P.y);mark.visible=!inside;
   if(a>=40)break;
   if(!(z.hp>0))continue;
   if(!onScreen(z.x,z.y,1.5)||(hid[z.y|0][z.x|0]&&hid[z.y|0][z.x|0]!=inside)||(inside&&!sees(P,z)))continue;
-  if(!z.m){z.m=survivor(z.unit?{...outfit(false),shirt:z.unit=='police'?0x14161c:0x55603a,pants:z.unit=='police'?0x101116:0x3f4a2c,hasBag:false}:outfit(z.blind));if(z.unit)dress(z.m,z.unit=='police'?[0,0x3a3d44,0x25272d,0x0b0c0f][z.vest]:z.vest?0x6b7040:0,z.unit=='soldier'&&0x46502e);pool.push(z.m)}a++;place(z.m,true,z);
+  if(!z.m){z.m=survivor(z.unit?{...outfit(false),shirt:z.unit=='police'?0x14161c:0x55603a,pants:z.unit=='police'?0x101116:0x3f4a2c,hasBag:false}:outfit(z.blind));if(z.unit)dress(z.m,z.unit=='police'?[0,0x3a3d44,0x25272d,0x0b0c0f][z.vest]:z.vest?0x8a8450:0,z.unit=='soldier'&&0x46502e);pool.push(z.m)}a++;place(z.m,true,z);
  }
  for(const v of meals){if(!onScreen(v.x,v.y,1.5)||hid[v.y|0][v.x|0]!=inside)continue;
   if(!v.m){v.m=survivor();pool.push(v.m);const b=new THREE.Mesh(new THREE.CircleGeometry(.6,10),new THREE.MeshBasicMaterial({color:0x5c0808}));b.position.set(0,-.03,-.09);v.m.add(b);b.position.set(0,.7,-.11)}
@@ -3654,7 +3661,7 @@ function mateLook(p,s,i){
  const w=wearing,q=wounds;wearing=s.wear||{};wounds=[];p.m=survivor();wearing=w;wounds=q;
  p.look=key;p.m.remote=true;p.item=undefined;p.held=null;
  if(s.helm&&HELM[s.helm])dress(p.m,0,HELM[s.helm][4]);
- if(s.armor){const v=new THREE.Mesh(new THREE.BoxGeometry(.46,.4,.32),new THREE.MeshPhongMaterial({color:{furjacket:0x777b80,jacket:0x9a8a5a,plate:0x8a5a32,riot:0x22262c}[s.armor],shininess:0}));v.position.y=.27;p.m.torso.add(v)}
+ jacket(p.m,s.armor);if(s.armor&&!JACKET[s.armor]){const v=new THREE.Mesh(new THREE.BoxGeometry(.46,.4,.32),new THREE.MeshPhongMaterial({color:{furjacket:0x777b80,jacket:0x9a8a5a,plate:0x8a5a32,riot:0x22262c}[s.armor],shininess:0}));v.position.y=.27;p.m.torso.add(v)}
 }
 function matePose(p,s){
  const o=p.m,hand=o.elbows[1];
@@ -3736,7 +3743,7 @@ window.DC_OK=1;
 <script>
 // ---- in-game updater ----
 (()=>{
- const BUILD=47,BASE='https://arcipekyle79-bit.github.io/dead-county/';
+ const BUILD=48,BASE='https://arcipekyle79-bit.github.io/dead-county/';
  if(window.DC_OK)try{localStorage.removeItem('dc_try')}catch(e){}
  const tag=document.createElement('div');tag.textContent='Version 4.5.3';tag.style.cssText='position:fixed;right:calc(env(safe-area-inset-right,0px) + 16px);bottom:8px;margin:0;font:600 13px system-ui;text-shadow:0 1px 3px #000';document.getElementById('menu').append(tag);
  let busy=false,later=0;
