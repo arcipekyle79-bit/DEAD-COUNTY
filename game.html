@@ -754,8 +754,8 @@ function build_(r){
   for(let k=0,n=0;k<40&&n<4000;n++){const x=q.x0+2+r()*(q.x1-q.x0-4),y=q.y0+2+r()*(q.y1-q.y0-4);if(!hid[y|0][x|0]&&!map[y|0][x|0]&&Math.hypot(x-P.x,y-P.y)>14){Z.push({x,y,hp:60,tx:x,ty:y,bite:0});k++}}}
  for(const z of Z){const a=zone(z.x,z.y),police=a=='Police station',army=/Military/.test(a);
   if(r()>=(police?.7:army?.6:a=='Countryside'?.15:.25))continue;
-  const u=police||!army&&r()<.5?'police':'soldier';z.blind=false;z.unit=u;z.vest=u=='police'?1+(r()*3|0):3;
-  z.def=u=='police'?[0,.15,.25,.35][z.vest]:.5;z.hp=u=='police'?70:100}
+  const u=police||!army&&r()<.5?'police':'soldier';z.blind=false;z.unit=u;z.vest=(z.x*977+z.y*131|0)%2?0:u=='police'?1+(r()*3|0):3;
+  z.def=u=='police'?[0,.15,.25,.35][z.vest]:z.vest?.5:0;z.hp=u=='police'?70:100}
  meals=[];const byDist=[...Z].sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y));
  Z.forEach((z,i)=>{if(i%9==1||z===byDist[0]||z===byDist[1]){z.eat=1;z.meal={x:z.x+.6,y:z.y};meals.push(z.meal)}});
  addUpstairs(r);
@@ -844,13 +844,13 @@ function carUI(){
   else if(!c.broken)b.push(['enter','Get in']);
   if(!c.broken&&c.seen&&!c.key&&c.fuel>0&&!driverOf(c))b.push(['siphon','Siphon gas']);
   if(!c.broken&&P.gas>0&&c.fuel<99)b.push(['fill',`Refuel (${P.gas|0})`])}
- const fire=P.hp>0&&nearFire();if(fire){if(!title)title=fire.dead?'Burnt out':`Campfire${fire.out?' (out)':''} · ${Math.ceil((fire.life??2)*60)} min left`;if(!fire.dead){b.push(fire.out?['relight','Relight']:['putout','Put out']);if(fire.out)b.push(['pickfire','Pick up'])}for(const k in RAW){const n=rawCount(k),d=fire.cooked?.[k];if(n&&!fire.out)b.push(['cook:'+k,`Cook ${k=='meat'?'raw meat':RAW[k].toLowerCase()} (${n})`]);if(d)b.push(['take:'+k,`${RAW[k]} cooked (${d})`])}}
+ const fire=P.hp>0&&nearFire();if(fire){if(!title)title=fire.dead?'Burnt out':`Campfire${fire.out?' (out)':''} · ${Math.ceil((fire.life??4)*60)} min left`;if(!fire.dead){b.push(fire.out?['relight','Relight']:['putout','Put out']);if(fire.out)b.push(['pickfire','Pick up'])}for(const k in RAW){const n=rawCount(k),d=fire.cooked?.[k];if(n&&!fire.out)b.push(['cook:'+k,`Cook ${k=='meat'?'raw meat':RAW[k].toLowerCase()} (${n})`]);if(d)b.push(['take:'+k,`${RAW[k]} cooked (${d})`])}}
  const sig=title+b;if(sig==carSig)return;carSig=sig;
  const carHtml=title?`<div style="width:100%;text-align:center;font-size:11px;text-shadow:0 1px 3px #000">${title}</div>`+b.map(([a,t])=>`<button data-c="${a}">${t}</button>`).join(''):'';if(carHtml!==carKey)$('carp').innerHTML=carKey=carHtml;
 }
 $('carp').addEventListener('pointerdown',e=>{const a=e.target.closest('button')?.dataset.c,f=nearFire();if(!f||!['putout','pickfire','relight'].includes(a)||P.hp<=0)return;
- if(a=='relight'){if(!P.mats.lighter&&!P.mats.matches)return say('You need a lighter or matches');if(!P.mats.lighter)P.mats.matches--;f.out=0;say('Campfire relit')}
- else if(a=='putout'){f.out=1;f.dying=1.2;crouch=.9;smokePuff(f.x,f.y);burst(f.x,f.y,0x6a4a2a,14,.1);say('Campfire put out')}else{if(!f.out)return say('Put out the fire first');if(Object.values(f.cooked||{}).some(n=>n))return say('Take the cooked food first');if(!give('fire'))return say('Bag full');lastHand=inHand();(P.packed||=[]).push(f.life??2);crouch=.9;if(f.m)packAway(f.m);fires.splice(fires.indexOf(f),1);say('Campfire packed')}beep(300,.08);carSig=null});
+ if(a=='relight'){if(!P.mats.lighter&&!P.mats.matches)return say('You need a lighter or matches');if(!P.mats.lighter)P.mats.matches--;f.out=0;f.rise=1;crouch=.9;burst(f.x,f.y,0xffc040,18,.2);say('Campfire relit')}
+ else if(a=='putout'){f.out=1;f.dying=1.2;crouch=.9;smokePuff(f.x,f.y);burst(f.x,f.y,0x6a4a2a,14,.1);say('Campfire put out')}else{if(!f.out)return say('Put out the fire first');if(Object.values(f.cooked||{}).some(n=>n))return say('Take the cooked food first');if(!give('fire'))return say('Bag full');lastHand=inHand();(P.packed||=[]).push(f.life??4);crouch=.9;if(f.m)packAway(f.m);fires.splice(fires.indexOf(f),1);say('Campfire packed')}beep(300,.08);carSig=null});
 $('carp').onpointerdown=e=>{
  const a=e.target.dataset.c,c=nearCar();if(!a||!playing)return;
  if(a.startsWith('cook:'))return cook(a.slice(5));
@@ -1252,7 +1252,7 @@ function drawFx(){fx_=fx_.filter(f=>{f.t+=fdt;f.step(f.t);for(const m of f.mats)
 const snowTex=(base,dots)=>{const c=document.createElement('canvas');c.width=c.height=32;const q=c.getContext('2d');q.fillStyle=base;q.fillRect(0,0,32,32);for(let i=0;i<110;i++){q.fillStyle=dots[i%dots.length];q.fillRect(i*13%31,(i*7+(i/5|0)*3)%31,1+i%3,1+i%2)}const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;return t};
 function snowLook(){const on=weather()>=4;
  if(on!=snowy&&M.grass){snowy=on;const gr=snowTex('#dfe6ec',['#fff','#c5d0da','#eef3f7']),rd_=snowTex('#b9c0c6',['#e8eef3','#8f969d','#fff']),lf=snowTex('#e6edf2',['#fff','#3d5a40','#c9d6de','#fff']);
-  for(const k in M){const t=/^(grass|meadow|soil|sand|mud|walk|lot|drive|corn|wheat)$/.test(k)?gr:k=='road'?rd_:/^(r\d+|oak|pine|pbr|bush|gold|st|tuft)$/.test(k)?lf:null;if(!t)continue;const m=M[k].material,old=snowSet[k]||=m.map;m.map=on?t:old;const gm=ghostMats.get(m);if(gm)gm.map=m.map}
+  for(const k in M){const t=/^(grass|meadow|soil|sand|mud|walk|lot|drive|wheat)$/.test(k)?gr:k=='road'?rd_:/^(r\d+|oak|pine|pbr|bush|gold|st|tuft)$/.test(k)?lf:null;if(!t)continue;const m=M[k].material,old=snowSet[k]||=m.map;m.map=on?t:old;const gm=ghostMats.get(m);if(gm)gm.map=m.map}
   lastKey=null}
  for(const c of cars){if(!c.m)continue;if(on&&!c.cap_){const b=new THREE.Box3().setFromObject(c.m),cap=new THREE.Mesh(new THREE.BoxGeometry(.8,.08,.8),new THREE.MeshLambertMaterial({color:0xf4f8fb}));c.m.add(cap);cap.position.copy(c.m.worldToLocal(new THREE.Vector3((b.min.x+b.max.x)/2,b.max.y,(b.min.z+b.max.z)/2)));c.cap_=cap}if(c.cap_)c.cap_.visible=on}}
 function drawSky(t){
@@ -1285,7 +1285,7 @@ function icon(id){
  return icons[id]=c.toDataURL();
 }
 
-const STARTER=['axe','pickaxe','hoe'],BUILD={spikes:['Spike barrier',29,{stick:6}],furnace:['Furnace',28,{rock:5}],stonewall:['Stone wall',22,{rock:3}],stonefence:['Stone fence',23,{rock:2}],ironwall:['Iron wall',24,{iron:3}],ironfence:['Iron fence',25,{iron:2}],woodfence:['Wood fence',26,{stick:5}],logwall:['Log wall',27,{logs:3}]},FUEL={logs:30,stick:12,paper:5};
+const STARTER=['axe','pickaxe','hoe'],BUILD={spikes:['Spike barrier',29,{stick:6}],furnace:['Furnace',28,{rock:5}],stonewall:['Stone wall',22,{rock:3}],stonefence:['Stone fence',23,{rock:2}],ironwall:['Iron wall',24,{iron:3}],ironfence:['Iron fence',25,{iron:2}],woodfence:['Wood fence',26,{stick:5}],logwall:['Wood wall',27,{plank:4}]},FUEL={logs:30,stick:12,paper:5};
 const COL={22:'st',23:'st',24:'ir',25:'ir',26:'wood',27:'wood'};
 MATS.rock='Stone';MATS.iron='Iron';MATS.ore='Iron ore';MIMG.rock=[[9,5,12,8,G],[13,3,6,3,L]];MIMG.ore=[[9,5,12,8,G],[11,7,3,3,Y],[17,6,3,3,Y]];MIMG.iron=[[9,5,12,8,G],[11,7,3,3,Y],[17,6,3,3,L]];
 DEF.pickaxe=['Pickaxe','melee','Mines rocks and boulders',20,.7,1.4,[[3,7,20,3,W],[22,2,4,12,G]]];
@@ -1666,11 +1666,6 @@ function stone(dt){
  for(const f of Object.values(smelt))if(f.r&&f.f>0){const d=Math.min(dt,f.f);f.f-=d;f.t+=d;if(f.t>=10){f.t=0;f.r--;f.o++}}
  if(fzk!==null){const[x,y]=[fzk%N+.5,(fzk/N|0)+.5];if(map[y|0][x|0]!=28||Math.hypot(x-P.x,y-P.y)>2||P.hp<=0)fz('x');else if((time*200|0)%8==0)fz()}
  const id=inHand(),B=BUILD[id];
- if(B&&!P.car&&P.hp>0&&(aim||tapDraw)){if(aim&&B[1]==29){const[a,b]=aimDir();P.face=Math.atan2(a,b)}trail||=new Set();const k=(P.y|0)*N+(P.x|0);if(!trail.has(k)){trail.add(k);ver++}}
- else if(trail){if(B&&P.hp>0){const here=(P.y|0)*N+(P.x|0);let l=[...trail].filter(k=>k!=here);
-   if(!l.length||B[1]==28||B[1]==29)l=[((P.y+Math.cos(P.face)*1.2)|0)*N+((P.x+Math.sin(P.face)*1.2)|0)];
-   for(const k of l){const x=k%N,y=k/N|0;if(inHand()!=id)break;if(map[y]?.[x]!==0||hid[y][x]||occupied(x,y))continue;map[y][x]=B[1];paintTile(x,y);remove(P.hand)}}
-  trail=null;tapDraw=false;ver++}
  if(!nameTag){nameTag=document.createElement('div');nameTag.className='mtag';document.body.append(nameTag)}
  nameTag.textContent=PNAME;nameTag.hidden=!PNAME||P.hp<=0;const v=new THREE.Vector3(P.x,2,P.y).project(cam);nameTag.style.left=(v.x+1)*50+'%';nameTag.style.top=(1-v.y)*50+'%'}
 {const b=document.createElement('button');b.className='m';b.setAttribute('aria-label','Profile: change your name');b.style.cssText='position:fixed;right:calc(env(safe-area-inset-right,0px) + 16px);bottom:32px;width:56px;height:56px;padding:8px;margin:0;z-index:3';
@@ -1679,6 +1674,7 @@ function stone(dt){
  $('menu').append(b)}
 // ---- What's new: add the newest release at the top of this list ----
 const NEWS=[
+ ['4.5.3',['Equip a placeable, hold Aim, release to place. Unequip from the backpack.','Campfires burn 4 hours. New placing, relighting, throwing and bow poses.','Leafy corn. Only some police and soldiers wear vests. Wood wall uses planks.']],
  ['4.5.2',['Smoky fog. Backpack starts at 35. Leafier see-through trees, falling trees, crumbling rocks.','Campfires: joystick placing, small fire, glow, 2 game hours, put out, relight, pick up.','Snow cover outdoors.']],
  ['4.5.1',['Stamina at 0 stops running, melee, shooting and mantling.','Aim stick distance sets throw distance. New explosions.','Zombies attack your wolf. Pet and character shadows.','Leafy trees and bushes, real pines, grass. Time box fixed.']],
  ['4.5.0',['Low stamina stops running and melee, and most shots miss. Each swing or shot costs 2 stamina.','Every gun now has its own recoil.']],
@@ -1752,7 +1748,7 @@ function renderBag(){
  const id=picked,row=(name,info,btns)=>`<div class="it">${pic(id)}<div>${name}<small>${info}</small></div>${btns}</div>`;
  if(own.includes(id)){const n=inHand()===id?P.hand:P.bag.indexOf(id),[name,kind,cl,lv,,range]=DEF[id];
   const info=kind=='gun'?`${cl}, level ${lv}, damage ${DEF[id][7]||DMG[lv]}, ${AMMO['a'+lv]}`:kind=='melee'?`${cl}, damage ${lv}, reach ${range}`:kind=='pack'?`${lv} slots`:cl;
-  panel=row(name+' x'+qty(id),kind=='helmet'?info+'. Durability '+dur(id):info,`<button data-n="${n}" data-a="go">${equipped(id)?'Equipped':kind=='use'?'Use':kind=='bed'?'Sleep':kind=='place'?'Place':'Equip'}</button>${id=='fish'?`<button data-n="${n}" data-a="hold">Equip</button>`:''}${kind!='pack'&&kind!='armor'&&kind!='helmet'&&kind!='clothes'&&n?`<button data-n="${n}" data-a="first">To slot 1</button>`:''}${kind=='gun'&&P.mag[id]?`<button data-n="${n}" data-a="unload">Unload ${P.mag[id]}</button>`:''}${STARTER.includes(id)?'':`<button data-n="${n}" data-a="drop">Drop</button>`}`)}
+  panel=row(name+' x'+qty(id),kind=='helmet'?info+'. Durability '+dur(id):info,`<button data-n="${n}" data-a="go">${equipped(id)?'Unequip':kind=='use'?'Use':kind=='bed'?'Sleep':kind=='place'?'Place':'Equip'}</button>${id=='fish'?`<button data-n="${n}" data-a="hold">Equip</button>`:''}${kind!='pack'&&kind!='armor'&&kind!='helmet'&&kind!='clothes'&&n?`<button data-n="${n}" data-a="first">To slot 1</button>`:''}${kind=='gun'&&P.mag[id]?`<button data-n="${n}" data-a="unload">Unload ${P.mag[id]}</button>`:''}${STARTER.includes(id)?'':`<button data-n="${n}" data-a="drop">Drop</button>`}`)}
  else if(mats.includes(id)){const used=RECIPES.map((r,i)=>r[2][id]?recipeRow(i):'').join('');
   panel=row(MATS[id]+' x'+P.mats[id],id=='logs'?'For crafting and barricades':used?'Craft with it:':'No recipe uses this yet','<button data-a="dropmat">Drop</button>')+used}
  else if(ammo.includes(id))panel=row(AMMO[id]+' x'+P.ammo[id],'Used by: '+Object.keys(DEF).filter(k=>DEF[k][1]=='gun'&&'a'+DEF[k][3]==id).map(k=>pic(k)+DEF[k][0]).join(', '),'<button data-a="dropmat">Drop</button>');
@@ -1778,11 +1774,12 @@ function consume(n){
 }
 const inHand=()=>P.hand==null?null:P.bag[P.hand];
 const verb=id=>id=='hoe'?'Till':CROPS[id]?'Plant':id=='rod'?'Fish':id=='bone'?'Give':id&&DEF[id][1]=='grenade'?'Throw':id=='bonemeal'?'Fertilize':id=='camp'?'Sleep':id=='chest'||id=='fire'?'Place':!id||DEF[id][1]=='gun'?'Shove':DEF[id][1]=='melee'?'Melee':DEF[id][1]=='build'?'Build':id=='c0'||id=='c3'?'Heal':id=='p1'||id=='p2'?'Use':id=='c8'||id=='c9'?'Drink':'Eat';
-function act(){if(P.hp<=0||leap)return;const id=inHand();if(petAct(id))return;if(id=='rod')cast();else if(id=='bone')say('Get close to a wolf first');else if(id=='hoe'||CROPS[id])farmUse(id);else if(id=='bonemeal')fertilize();else if(BUILD[id])tapDraw=!tapDraw;else if(id=='camp')sleep();else if(id=='chest'||id=='fire')placeChest(P.hand);else if(id&&DEF[id][1]=='grenade')say('Hold Aim, then release to throw');else if(id&&DEF[id][1]=='use')consume(P.hand);else attack()}
+function act(){if(P.hp<=0||leap)return;const id=inHand();if(petAct(id))return;if(id=='rod')cast();else if(id=='bone')say('Get close to a wolf first');else if(id=='hoe'||CROPS[id])farmUse(id);else if(id=='bonemeal')fertilize();else if(canPlace(id))placing?placeDown():startPlacing();else if(id=='camp')sleep();else if(id&&DEF[id][1]=='grenade')say('Hold Aim, then release to throw');else if(id&&DEF[id][1]=='use')consume(P.hand);else attack()}
 $('items').onclick=e=>{
  const el=e.target.closest('button');if(!el||dragged)return;const d=el.dataset;if(!d.a)return;if(d.a=='up')return upgrade(d.n,+d.v);if(d.a=='treat'){consume(+d.n);return renderBag()}if(d.a=='first'){setSlot(0,P.bag[+d.n]);return renderBag()}if(d.a=='pick'){picked=d.n;return renderBag()}if(d.a=='take'||d.a=='store'||d.a=='pickup')return chestMove(d);if(d.a=='craft')return craft(+d.n);if(d.a=='ctab'){craftGroup=d.n;return renderBag()}if(d.a=='btab'){bagTab=d.n;picked=null;return renderBag()}if(d.a=='dropmat'){const m=picked;return askDrop(MATS[m]||AMMO[m],(AMMO[m]?P.ammo:P.mats)[m],q=>dropStock(m,q))}if(d.a=='hold'){hold(+d.n);return renderBag()}const n=+d.n,id=P.bag[n],kind=DEF[id][1];
  if(d.a=='unload'){P.ammo['a'+DEF[id][3]]+=P.mag[id]||0;P.mag[id]=0}
  else if(d.a=='drop'){if(STARTER.includes(id))return;return askDrop(DEF[id][0],solo(id)?1:count(id),q=>dropItem(id,q))}
+ else if(d.a=='go'&&equipped(id)&&kind!='use'&&kind!='bed'){if(kind=='armor')P.armor=null;else if(kind=='helmet')P.helm=null;else if(kind=='clothes'){P.wear={...P.wear};delete P.wear[CLOTHES[id][1]]}else if(kind=='pack'){if(used()>BASE_SLOTS)say('Empty your bag first');else P.pack=null}else hold(null)}
  else if(d.a=='first'){const h=inHand();P.bag.splice(n,1);P.bag.unshift(id);if(h)hold(n===P.hand?0:n>P.hand?P.hand+1:P.hand)}
  else if(kind=='use')consume(n);
  else if(kind=='clothes'){const slot=CLOTHES[id][1];P.wear={...P.wear};if(P.wear[slot]===id)delete P.wear[slot];else P.wear[slot]=id}
@@ -1937,22 +1934,19 @@ function chestMove(d){
 let fires=[];
 let placing=null,lastHand=null,glowT;
 const glowTex=()=>{if(glowT)return glowT;const c=document.createElement('canvas');c.width=c.height=64;const q=c.getContext('2d'),g=q.createRadialGradient(32,32,2,32,32,32);g.addColorStop(0,'#ff9a3acc');g.addColorStop(.5,'#ff7a2055');g.addColorStop(1,'#ff600000');q.fillStyle=g;q.fillRect(0,0,64,64);return glowT=new THREE.CanvasTexture(c)};
-function startPlacing(){if(placing)return;show('');const[a,b]=P.dir||[1,0];const m=new THREE.Mesh(new THREE.RingGeometry(.22,.36,20),new THREE.MeshBasicMaterial({color:0x66ff66,depthTest:false}));m.rotation.x=-Math.PI/2;scene.add(m);
- const ui=document.createElement('div');ui.style.cssText='position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:9;display:flex;gap:10px';
- for(const[t,fn]of[['Place campfire',()=>placeFire(P.hand)],['Cancel',()=>{P.hand=null;endPlacing();renderBar()}]]){const e=document.createElement('button');e.textContent=t;e.style.cssText='padding:10px 16px;font:600 14px system-ui';e.onclick=fn;ui.append(e)}
- document.body.append(ui);placing={x:P.x+a*.9,y:P.y+b*.9,m,ui};say('Move the joystick to aim, then Place')}
-function endPlacing(){if(!placing)return;scene.remove(placing.m);placing.ui.remove();placing=null}
-function placeMove(sx,sy,dt){const x=placing.x+(sx+sy)*1.6*dt,y=placing.y+(sy-sx)*1.6*dt;if(Math.hypot(x-P.x,y-P.y)<2.2){placing.x=x;placing.y=y}
- placing.m.position.set(placing.x,.08,placing.y);placing.m.material.color.setHex(free(placing.x,placing.y)?0x66ff66:0xff5544)}
-function placeFire(n){
- if(!P.mats.lighter&&!P.mats.matches)return say('You need a lighter or matches to light it');
- if(!placing)return startPlacing();const{x,y}=placing;
- if(!free(x,y))return say('No room for a campfire here');
- if(!P.mats.lighter)P.mats.matches--;
- fires.push({x,y,life:P.packed?.pop()??2});once('placefire',1,'first campfire');remove(n);endPlacing();beep(200,.1);say('Campfire lit');
-}
+const canPlace=id=>id=='chest'||id=='fire'||!!BUILD[id];
+function startPlacing(){show('');if(placing)return;const m=new THREE.Mesh(new THREE.PlaneGeometry(.94,.94),new THREE.MeshBasicMaterial({color:0x66ff66,transparent:true,opacity:.45,depthTest:false,side:2}));m.rotation.x=-Math.PI/2;scene.add(m);placing={m,x:0,y:0,ok:false};say('Hold Aim to choose a tile, release to place')}
+function endPlacing(){if(!placing)return;scene.remove(placing.m);placing=null}
+function placeTick(){if(!placing)return;const[a,b]=aim?aimDir():[Math.sin(P.face||0),Math.cos(P.face||0)],d=aim?.9+aimPow*1.4:1.2;
+ const x=(P.x+a*d)|0,y=(P.y+b*d)|0,h=hid[P.y|0][P.x|0];Object.assign(placing,{x,y});
+ placing.ok=(map[y]?.[x]===0||map[y]?.[x]===3)&&hid[y][x]==h&&!veg[y][x]&&items[y*N+x]===undefined&&sees(P,{x:x+.5,y:y+.5})&&!occupied(x,y)&&!(x==(P.x|0)&&y==(P.y|0))&&!fires.some(f=>(f.x|0)==x&&(f.y|0)==y)&&!D4.some(([i,j])=>[6,7].includes(map[y+j]?.[x+i]));
+ if(aim)P.face=Math.atan2(a,b);placing.m.position.set(x+.5,.09,y+.5);placing.m.material.color.setHex(placing.ok?0x66ff66:0xff4433)}
+function placeDown(){if(!placing||P.hp<=0||P.car)return;placeTick();const n=P.hand,id=inHand(),{x,y,ok}=placing;if(!canPlace(id))return;if(!ok)return say('Cannot place there');
+ if(id=='fire'){if(!P.mats.lighter&&!P.mats.matches)return say('You need a lighter or matches');if(!P.mats.lighter)P.mats.matches--;fires.push({x:x+.5,y:y+.5,life:P.packed?.pop()??4,rise:1});smokePuff(x+.5,y+.5);burst(x+.5,y+.5,0x8a5a32,12,.5)}
+ else{if(id=='chest'){map[y][x]=15;chests[y*N+x]=[]}else map[y][x]=BUILD[id][1];paintTile(x,y);burst(x+.5,y+.5,0xb09468,14,.4)}
+ crouch=.9;remove(n);ver++;beep(200,.1);if(!canPlace(inHand()))endPlacing()}
 let crouch=0;
-function burnFires(h){for(let i=fires.length;i--;){const f=fires[i];if(!f.out){f.life=(f.life??2)-h;if(f.life<=0){f.life=0;f.out=f.dead=1;f.dying=1.2;smokePuff(f.x,f.y);say('The campfire burned out')}}
+function burnFires(h){for(let i=fires.length;i--;){const f=fires[i];if(!f.out){f.life=(f.life??4)-h;if(f.life<=0){f.life=0;f.out=f.dead=1;f.dying=1.2;smokePuff(f.x,f.y);say('The campfire burned out')}}
  if(f.dead&&!Object.values(f.cooked||{}).some(n=>n)&&!(f.dying>0)){f.m&&scene.remove(f.m);fires.splice(i,1)}}}
 function smokePuff(x,y){if(!scene)return;const g=new THREE.Group(),geo=new THREE.SphereGeometry(.14,6,5),m=new THREE.MeshBasicMaterial({color:0x9a9a9a,transparent:true,depthWrite:false});
  for(let i=0;i<9;i++){const o=new THREE.Mesh(geo,m);o.visible=false;g.add(o)}g.position.set(x,0,y);scene.add(g);
@@ -1961,10 +1955,24 @@ function smokePuff(x,y){if(!scene)return;const g=new THREE.Group(),geo=new THREE
 function packAway(g){const x=g.position.x,z=g.position.z;for(const o of g.children)if(o.isLight)o.intensity=0;
  fx_.push({g,t:1.1,mats:[],geo:[],step(t){const k=Math.min(1,(t-1.1)/.8);g.position.set(x+(P.x-x)*k,Math.sin(k*3.14)*.8+k*.9,z+(P.y-z)*k);g.scale.setScalar(Math.max(.05,1-k));g.rotation.y=k*6}})}
 // bend down and reach for the fire
-function crouchPose(){if(crouch<=0||!hero)return;crouch-=fdt;const k=Math.sin(Math.PI*Math.max(0,crouch)/.9);hero.rotation.x+=.6*k;hero.position.y-=.18*k;for(const a of hero.arms||[])a.rotation.x=-1.4*k}
-function drawFires(t){
- if((playing||!$('bag').hidden)&&inHand()=='fire'&&lastHand!='fire'&&!P.car&&P.hp>0)startPlacing();lastHand=inHand();
- if(placing&&(inHand()!='fire'||P.car||P.hp<=0))endPlacing();
+let throwT=0;
+function actionPose(){const a=hero?.arms;if(!a||!a[1])return;
+ if(throwT>0){throwT-=fdt;const k=1-Math.max(0,throwT)/.5;a[1].rotation.x=k<.4?-3*k/.4:-3+3.4*(k-.4)/.6;a[0].rotation.x=-1.2*(1-k);hero.rotation.x+=k<.4?-.2*k/.4:.3*(1-k)}
+ else if(P.gun=='bow'&&!P.car&&(drawK>0||loose>0)){a[0].rotation.x=-1.57;a[1].rotation.x=loose>0?-.9+loose:-1.57+.5*drawK;hero.rotation.x-=.08*drawK}}
+function crouchPose(){actionPose();if(crouch<=0||!hero)return;crouch-=fdt;const k=Math.sin(Math.PI*Math.max(0,crouch)/.9);hero.rotation.x+=.6*k;hero.position.y-=.18*k;for(const a of hero.arms||[])a.rotation.x=-1.4*k}
+let cornDone;
+function cornLook(){const m=M.corn;if(!m)return;if(m.material.emissive)m.material.emissive.setHex(snowy?0x50565c:0);if(cornDone)return;cornDone=1;
+ const v=[],c=[],col=new THREE.Color(),tri=(h,a,b,d)=>{col.setHex(h);for(const p of[a,b,d]){v.push(...p);c.push(col.r,col.g,col.b)}},quad=(h,a,b,d,e)=>{tri(h,a,b,d);tri(h,a,d,e)};
+ for(const[w,z]of[[.03,0],[0,.03]])quad(0x8a8a3a,[-w,-.5,-z],[w,-.5,z],[w*.5,.4,z*.5],[-w*.5,.4,-z*.5]);
+ for(let i=0;i<7;i++){const a=i*2.4,y=-.38+i*.11,dx=Math.cos(a),dz=Math.sin(a),p=(r,h,w)=>[dx*r-dz*w,h,dz*r+dx*w],h=i%3?0x7f8f35:0xb09a45;
+  quad(h,p(0,y,0),p(.22,y+.13,.07),p(.24,y+.14,0),p(.22,y+.13,-.07));tri(h,p(.22,y+.13,.07),p(.5,y-.02,0),p(.22,y+.13,-.07))}
+ for(const[y,d]of[[-.05,.07],[.12,-.07]])for(const[a,b]of[[.04,0],[0,.04]])quad(0xe0b83c,[d-a,y,-b],[d+a,y,b],[d*1.5+a*.6,y+.14,b*.6],[d*1.5-a*.6,y+.14,-b*.6]);
+ for(let i=0;i<5;i++){const a=i*1.26;tri(0xd8c27a,[0,.38,0],[Math.cos(a)*.13,.5,Math.sin(a)*.13],[.015,.4,.015])}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.computeVertexNormals();m.geometry=g;
+ const t=m.material;t.map=null;t.vertexColors=true;t.color.setHex(0xffffff);t.side=2;t.needsUpdate=true}
+function drawFires(t){cornLook();
+ if((playing||!$('bag').hidden)&&canPlace(inHand())&&(lastHand!=inHand()||(playing&&!placing))&&!P.car&&P.hp>0)startPlacing();lastHand=inHand();
+ if(placing&&(!canPlace(inHand())||P.car||P.hp<=0))endPlacing();placeTick();
  for(const f of fires){
   if(!f.m){const g=f.m=new THREE.Group(),add=(geo,c,px,py,pz)=>{const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:c}));m.position.set(px,py,pz);g.add(m);return m};
    for(const a of[0,1.05,2.1]){const l=add(new THREE.CylinderGeometry(.05,.05,.55,6),0x4a2e18,0,.07,0);l.rotation.set(0,a,Math.PI/2)}
@@ -1973,21 +1981,13 @@ function drawFires(t){
    f.t=[[-.11,.03,0xe8642a],[.11,-.02,0xff8a1f],[0,.11,0xffb21f],[.02,-.11,0xe8452a],[0,0,0xfff0a0]].map(([px,pz,c])=>add(new THREE.ConeGeometry(.06,.24,6),c,px,.18,pz));
    f.e=[0,1,2,3,4,5].map(()=>add(new THREE.BoxGeometry(.025,.025,.025),0xffc040,0,.3,0));f.flames=[f.a,f.b,...f.t,...f.e];f.halo=add(new THREE.CircleGeometry(3.2,28),0xffffff,0,.05,0);f.halo.rotation.x=-Math.PI/2;f.halo.material=new THREE.MeshBasicMaterial({map:glowTex(),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
    f.ash=add(new THREE.CircleGeometry(.3,12),0x141212,0,.03,0);f.ash.rotation.x=-Math.PI/2;f.l.distance=9;g.position.set(f.x,0,f.y);scene.add(g)}
-  f.dying=Math.max(0,(f.dying||0)-fdt);const fl=f.out?f.dying/1.2:1;for(const o of f.flames){o.visible=fl>0;o.scale.x=o.scale.z=fl}f.ash.visible=!!f.out;f.halo.visible=!f.out;f.halo.material.opacity=isNight()?.75:.2;
+  f.dying=Math.max(0,(f.dying||0)-fdt);f.rise=Math.max(0,(f.rise||0)-fdt);const fl=f.out?f.dying/1.2:1-f.rise;for(const o of f.flames){o.visible=fl>0;o.scale.x=o.scale.z=fl}f.ash.visible=!!f.out;f.halo.visible=!f.out;f.halo.material.opacity=isNight()?.75:.2;
   const k=Math.sin(t/90+f.x)*.15;f.a.scale.y=.7*(1+k)*fl;f.b.scale.y=.7*(1-k)*fl;f.a.position.y=.08+.25*f.a.scale.y;f.b.position.y=.08+.16*f.b.scale.y;
   f.t.forEach((o,i)=>{const w=t/70+i*2.1,h=(.75+.3*Math.sin(w)+.2*Math.sin(w*2.3))*fl;o.scale.set(fl,h,fl);o.position.y=.08+.12*h;o.rotation.z=Math.sin(w*.7)*.18;o.rotation.x=Math.cos(w*.9)*.14});
   f.e.forEach((o,i)=>{const p=(t/900+i/6)%1;o.position.set(Math.sin(i*2.4+p*5)*.12,.25+p*.75,Math.cos(i*1.7+p*4)*.12);o.scale.setScalar((1-p)*fl)});f.l.intensity=f.out?0:(isNight()?2.2:.6)+k;
  }
 }
-function placeChest(n,aimed){
- if(P.bag[n]=='fire')return startPlacing();
- const [fx,fy]=P.dir||[1,0],px=P.x|0,py=P.y|0,h=hid[py][px];
- const spot=D8.map(([a,b])=>[px+a,py+b,(a*fx+b*fy)/Math.hypot(a,b)]).sort((a,b)=>b[2]-a[2]).find(([x,y,d])=>
-  (!aimed||d>.7)&&(map[y]?.[x]===0||map[y]?.[x]===3)&&hid[y][x]==h&&!veg[y][x]&&items[y*N+x]===undefined&&sees(P,{x:x+.5,y:y+.5})&&
-  !D4.some(([a,b])=>[6,7].includes(map[y+b]?.[x+a]))&&![P,...Z].some(o=>Math.abs(o.x-x-.5)<.6&&Math.abs(o.y-y-.5)<.6));
- if(!spot)return say('No room to place the chest here');
- const[x,y]=spot;map[y][x]=15;chests[y*N+x]=[];remove(n);ver++;beep(200,.1);say('Chest placed. Tap Search to open it.');
-}
+function placeChest(n){hold(n);startPlacing()}
 // trees on the map border cannot be cut
 function tree(ok){
  let best,bd=1.35;
@@ -2049,7 +2049,7 @@ function mark_miss(z){
  document.body.append(e);setTimeout(()=>e.remove(),700);
 }
 function hurt(z,dmg){if(guest()&&!z.remote)tx({t:'hit',id:z.id,dmg});const alive=z.hp>0;dmg/=Zm().tough;dmg*=1-(z.def||0);splat(z.x,z.y,z.hp<=dmg?30:12);
- if(z.hp>0&&z.hp<=dmg){const a=z.x-P.x,b=z.y-P.y,l=Math.hypot(a,b)||1;z.blow={dx:a/l,dz:b/l,s:P.car?5.5:Math.min(4.5,1.6+dmg/28),up:P.car?2.8:.3};z.yaw=Math.atan2(-a,-b)}z.eat=0;z.hp-=dmg;z.hit=.35;z.alert=1;z.tx=P.x;z.ty=P.y;if(z.hp<=0&&alive){P.kills++;once(isNight()?'runner':'kill',isNight()?10:5,isNight()?'first night runner':'first zombie');z.died=stamp();corpses.push(z);if(hosting())net.dead.push(z.id)}
+ if(z.hp>0&&z.hp<=dmg){const a=z.x-P.x,b=z.y-P.y,l=Math.hypot(a,b)||1;z.blow={dx:a/l,dz:b/l,s:P.car?5.5:Math.min(4.5,1.6+dmg/28),up:P.car?2.8:.3};z.yaw=Math.atan2(-a,-b)}z.eat=0;z.hp-=dmg;z.hit=.35;z.alert=1;z.tx=P.x;z.ty=P.y;if(z.hp<=0&&alive){P.kills++;once(isNight()?'runner':'kill',isNight()?10:5,isNight()?'first night runner':'first zombie');z.died=stamp();corpses.push(z);if(z.vest&&Math.random()<.35){const k=(z.y|0)*N+(z.x|0);if(items[k]===undefined){items[k]='riot';ver++;say('The zombie dropped its vest')}}if(hosting())net.dead.push(z.id)}
  mark_hit(z,dmg);const now=performance.now();
  if(now-hitAt>90){hitAt=now;beep(55+Math.random()*25,.05);voice(z,z.hp<=0?'die':'hurt')}}
 const stamp=()=>P.day*24+time;
@@ -2071,9 +2071,9 @@ function throwNade(id){
  const[dx,dy]=aimDir(),to=landing(dx,dy);P.face=Math.atan2(dx,dy);
  const m=new THREE.Mesh(new THREE.SphereGeometry(.11,8,6),new THREE.MeshPhongMaterial({color:id=='frag'?0x4d6b3a:0xc0392b}));scene.add(m);
  nades.push({id,m,x0:P.x,y0:P.y,x:to.x,y:to.y,t:0,ping:0});
- swing=cool=swingDur=.45;beep(300,.08);remove(P.hand);
+ swing=cool=swingDur=.45;throwT=.5;beep(300,.08);remove(P.hand);
 }
-function release(){
+function release(){if(P.hp>0&&canPlace(inHand())){if(aim)placeDown();return}
  if(!aim||!playing||P.hp<=0||P.car||leap)return;
  const id=inHand();
  if(id&&DEF[id][1]=='grenade')throwNade(id);else if(drawn(P.gun)){if(P.gun=='bow'&&drawK<1){if(gunWait<=0)say('Hold Aim until the bow is fully drawn');return}shoot(0,true)}
@@ -2377,7 +2377,7 @@ function update(dt){
  const h=dt*24/(opt.day*60),was=weather();rot(h);if(time+h>=24)P.day++;time=(time+h)%24;burnFires(h);P.wt-=h;if(P.wt<=0){P.wx=nextWeather();P.wt=rand([4,6,8,10,12])}
  const W=WX[weather()];if(was!=weather())say('Weather: '+W[0]);cool-=dt;swing-=dt;if(!guest())spikeStep(dt);msgT-=dt;stepSearch(dt);shoot(dt);bowStep(dt);arrowStep(dt);nadeStep(dt);cursorAim();if(aim&&!P.car&&swingable())attack(aimDir());
  let sx=jx+(keys.d?1:0)-(keys.a?1:0),sy=jy+(keys.s?1:0)-(keys.w?1:0);
- if(placing){placeMove(sx,sy,dt);sx=sy=0}
+ 
  let wx=sy+sx/2,wy=sy-sx/2;const l=Math.hypot(wx,wy),m=Math.min(1,Math.hypot(sx,sy));if(l>.1)P.dir=[wx/l,wy/l];
  if(run&&!P.car&&isWinded()){tRun();say('Too tired to run')}
  const fast=!P.car&&run&&!sneak&&l>.1;
@@ -2709,7 +2709,7 @@ function build(inside){
   else if(v=='goal'){for(const o of[-1,1])put('paint',cx,.6,cz+o,.1,1.2,.1);put('paint',cx,1.2,cz,.1,.1,2.1)}
   else if(t!=4&&v=='gold'){for(const[a,b]of[[.3,.3],[.7,.45],[.4,.75]])put('wheat',x+a,0,y+b,.9,.8+q*.08,.9)}
   else if(t!=4&&v=='bush'){const d=.4+q*.08;put(v,x+.3+q*.1,d*.4,cz,d,d,d);if(q>2)put(v,x+.8-q*.05,.15,y+.2,.35,.35,.35)}
-  if(t==12){const tall=.55+(q%3)*.08;for(const o of[.25,.75])put('corn',x+o,tall/2,cz,.2,tall,.96)}
+  if(t==12){const tall=.55+(q%3)*.08;for(const o of[.25,.75])for(const q of[-.25,.25])put('corn',x+o,tall/2,cz+q,.75,tall*(q<0?.92:1),.75)}
   // random street lamps beside roads, and lamps on some building walls facing the camera
   const luck=((x*73856093^y*19349663)>>>0)%997;
   if(!h&&map[y][x]==0&&luck%7==0&&D4.some(([a,b])=>map[y+b]?.[x+a]==5)){
@@ -3126,7 +3126,7 @@ mark.position.set(P.x,1.85,P.y);mark.visible=!inside;
   if(a>=40)break;
   if(!(z.hp>0))continue;
   if(!onScreen(z.x,z.y,1.5)||(hid[z.y|0][z.x|0]&&hid[z.y|0][z.x|0]!=inside)||(inside&&!sees(P,z)))continue;
-  if(!z.m){z.m=survivor(z.unit?{...outfit(false),shirt:z.unit=='police'?0x14161c:0x55603a,pants:z.unit=='police'?0x101116:0x3f4a2c,hasBag:false}:outfit(z.blind));if(z.unit)dress(z.m,z.unit=='police'?[0,0x3a3d44,0x25272d,0x0b0c0f][z.vest]:0x6b7040,z.unit=='soldier'&&0x46502e);pool.push(z.m)}a++;place(z.m,true,z);
+  if(!z.m){z.m=survivor(z.unit?{...outfit(false),shirt:z.unit=='police'?0x14161c:0x55603a,pants:z.unit=='police'?0x101116:0x3f4a2c,hasBag:false}:outfit(z.blind));if(z.unit)dress(z.m,z.unit=='police'?[0,0x3a3d44,0x25272d,0x0b0c0f][z.vest]:z.vest?0x6b7040:0,z.unit=='soldier'&&0x46502e);pool.push(z.m)}a++;place(z.m,true,z);
  }
  for(const v of meals){if(!onScreen(v.x,v.y,1.5)||hid[v.y|0][v.x|0]!=inside)continue;
   if(!v.m){v.m=survivor();pool.push(v.m);const b=new THREE.Mesh(new THREE.CircleGeometry(.6,10),new THREE.MeshBasicMaterial({color:0x5c0808}));b.position.set(0,-.03,-.09);v.m.add(b);b.position.set(0,.7,-.11)}
@@ -3736,9 +3736,9 @@ window.DC_OK=1;
 <script>
 // ---- in-game updater ----
 (()=>{
- const BUILD=46,BASE='https://arcipekyle79-bit.github.io/dead-county/';
+ const BUILD=47,BASE='https://arcipekyle79-bit.github.io/dead-county/';
  if(window.DC_OK)try{localStorage.removeItem('dc_try')}catch(e){}
- const tag=document.createElement('div');tag.textContent='Version 4.5.2';tag.style.cssText='position:fixed;right:calc(env(safe-area-inset-right,0px) + 16px);bottom:8px;margin:0;font:600 13px system-ui;text-shadow:0 1px 3px #000';document.getElementById('menu').append(tag);
+ const tag=document.createElement('div');tag.textContent='Version 4.5.3';tag.style.cssText='position:fixed;right:calc(env(safe-area-inset-right,0px) + 16px);bottom:8px;margin:0;font:600 13px system-ui;text-shadow:0 1px 3px #000';document.getElementById('menu').append(tag);
  let busy=false,later=0;
  const get=async f=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),60000);try{const r=await fetch(BASE+f+'?t='+Date.now(),{cache:'no-store',signal:c.signal});if(!r.ok)throw Error(r.status);return await r.text()}finally{clearTimeout(t)}};
  const inMenu=()=>!playing&&!loading&&!document.getElementById('menu').hidden;
